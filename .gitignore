@@ -22,3 +22,6 @@ evals/**/results/*.json
 evals/**/results/*.jsonl
 evals/**/results/*-cache.jsonl
 __pycache__/
+
+# macOS Finder metadata
+.DS_Store
