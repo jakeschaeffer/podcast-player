@@ -75,7 +75,9 @@ bundle id are in ../CLAUDE.local.md and the gitignored `Config/Local.xcconfig` a
   (`DUO_HUB_LOCK`, default `~/Library/Caches/duo-devicehub.lock`) shared with the audiobook repo's
   `scripts/duo/hub.sh`, because DeviceHub's buttons act on whichever device it shows: any other script that folds a
   Duo on this Mac must take the same lock. `-openTab library|snips` and `-openWaitingSnip 1`
-  (DEBUG) reach the pages no other launch argument opens, so every page can be captured in every state.
+  (DEBUG) reach the pages no other launch argument opens, so every page can be captured in every state; `-videoFull 1`
+  is the open Duo held wide after a tap on its video (the picture over the whole display). The dev snapshot carries
+  no video files: to see one, make a silent clip with ffmpeg and point one asset's `video_path` at it in `./data`.
 - **Share sheet** is a third target, `SnipShare/` (bundle `$(ORG_IDENTIFIER).Snip.Share`, a share extension embedded
   in the app). It runs in its own process with none of the app's state and no DEBUG dev-auth, so it reads the server
   and the device token from the Keychain through the app's access group (`Config/*.entitlements` name
