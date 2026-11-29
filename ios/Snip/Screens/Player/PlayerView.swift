@@ -33,6 +33,9 @@ struct PlayerView: View {
   @State private var verticalBar = false
   /// Presented over the whole display rather than as a sheet: no sheet to swipe away, so a button closes it.
   var fullScreen = false
+  /// On the open iPhone Duo held wide, a tap on the video gave it the whole display (VideoSideways, as a phone on its
+  /// side has it); its own button, or the episode ending, brings the two pages back.
+  @State private var videoFull = false
 
   enum Panel: String { case transcript, chapters, upNext }
 
@@ -46,7 +49,9 @@ struct PlayerView: View {
   private var readingAlong: Bool { sideways && !engine.video && sidewaysMode == .karaoke && engine.episode?.transcriptId != nil }
   private var fullScreenSideways: Bool { readingAlong || watchingSideways }
   /// The controls live in the system's vertical bar (BarControls) instead of a row on the page.
-  private var controlsInBar: Bool { verticalBar && engine.status == .ready && engine.episode != nil && !fullScreenSideways }
+  private var controlsInBar: Bool {
+    verticalBar && engine.status == .ready && engine.episode != nil && !fullScreenSideways && !(videoFull && engine.video)
+  }
 
   var body: some View {
     NavigationStack {
@@ -61,6 +66,12 @@ struct PlayerView: View {
         }
     }
     .task(id: model.renameRequest) { openRename() }
+    // Another episode starts on the two pages, not on a full-screen picture it may not have.
+    .onChange(of: engine.episode?.id) { old, _ in if old != nil { videoFull = false } }
+    #if DEBUG
+      // `-videoFull 1`: as after a tap on the video on the open iPhone Duo held wide (design checks).
+      .task { if UserDefaults.standard.bool(forKey: "videoFull") { videoFull = true } }
+    #endif
     .presentationDragIndicator(fullScreenSideways && engine.status == .ready ? .hidden : .visible)
   }
 
@@ -75,7 +86,9 @@ struct PlayerView: View {
           wide(ep)
         } else if UnfoldedDisplay.isUnfolded(horizontal: horizontalSizeClass, vertical: verticalSizeClass) {
           GeometryReader { geo in
-            if geo.size.width > geo.size.height {
+            if geo.size.width > geo.size.height, videoFull, engine.video {
+              VideoSideways(onClose: { videoFull = false }, large: true) { floatingPill }
+            } else if geo.size.width > geo.size.height {
               spread(ep)
             } else if Fold.isStanding(in: geo) {
               standing(ep)
@@ -330,7 +343,11 @@ struct PlayerView: View {
         GeometryReader { geo in
           Group {
             if engine.video {
+              // A tap gives the picture the whole display.
               VideoSurface()
+                .onTapGesture { videoFull = true }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Full screen")
             } else {
               FittedArtwork(url: model.artwork(episodeImage: ep.imageUrl, feedID: ep.feedId), width: geo.size.width, height: min(geo.size.height, 400))
             }
@@ -474,6 +491,7 @@ struct PlayerView: View {
       UpNextList { episode, playing in engine.open(episode.id, autoplay: playing) }
     } else if panel == .chapters && chapters.count > 1 {
       let current = chapters.last { $0.startMs <= engine.positionMs }?.startMs
+      ScrollViewReader { proxy in
       List(chapters, id: \.startMs) { chapter in
         Button {
           engine.seek(to: chapter.startMs)
@@ -492,6 +510,9 @@ struct PlayerView: View {
         }
       }
       .listStyle(.plain)
+      // Opened on the chapter playing, not at the top of a long list.
+      .onAppear { if let current { proxy.scrollTo(current, anchor: .center) } }
+      }
     } else {
       TranscriptView(episode: ep, covered: model.snipCard != nil)
     }

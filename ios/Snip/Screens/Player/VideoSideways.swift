@@ -7,6 +7,11 @@ import SwiftUI
 /// a suspected ad, and the snip bar sits at the foot after a snip tap.
 struct VideoSideways<Pill: View>: View {
   @Environment(PlayerEngine.self) private var engine
+  /// Where turning the phone back can't end it (the open iPhone Duo, which filled its display on a tap): a button
+  /// among the controls that does.
+  var onClose: (() -> Void)?
+  /// The open iPhone Duo is held further away than a phone on its side: its controls, times and title are larger.
+  var large = false
   @ViewBuilder let pill: () -> Pill
 
   @State private var controlsShown = true
@@ -35,15 +40,31 @@ struct VideoSideways<Pill: View>: View {
     .overlay(alignment: .top) {
       if controlsShown, let title = engine.episode?.title {
         Text(title)
-          .font(.subheadline.weight(.medium))
+          .font(large ? .title3.weight(.semibold) : .subheadline.weight(.medium))
           .foregroundStyle(.white)
           .lineLimit(1)
           .shadow(color: .black.opacity(0.7), radius: 3)
-          .padding(.horizontal, 24)
-          .padding(.top, 10)
+          // Clear of the close button at one end and the status column at the other.
+          .padding(.horizontal, large ? 96 : 24)
+          .padding(.top, large ? 22 : 10)
           .frame(maxWidth: .infinity)
           .transition(.opacity)
           .accessibilityHidden(true)
+      }
+    }
+    .overlay(alignment: .topLeading) {
+      if controlsShown, let onClose {
+        Button(action: onClose) {
+          Image(systemName: "arrow.down.right.and.arrow.up.left")
+            .font((large ? Font.title : .title3).weight(.semibold))
+            .foregroundStyle(.white)
+            .frame(width: large ? 68 : 52, height: large ? 68 : 52)
+            .background(.black.opacity(0.45), in: .circle)
+        }
+        .accessibilityLabel("Exit full screen")
+        .padding(.leading, 16)
+        .padding(.top, 12)
+        .transition(.opacity)
       }
     }
     // With the controls up, Skip ad is among them (TransportRow); with them away it shows by itself.
@@ -55,10 +76,10 @@ struct VideoSideways<Pill: View>: View {
         pill().frame(maxWidth: 520)
         if controlsShown {
           VStack(spacing: 6) {
-            Scrubber(onInteraction: show, onVideo: true)
-            TransportRow(onInteraction: show, onVideo: true)
+            Scrubber(onInteraction: show, onVideo: true, large: large)
+            TransportRow(onInteraction: show, onVideo: true, large: large)
           }
-          .frame(maxWidth: 640)
+          .frame(maxWidth: large ? 780 : 640)
           .transition(.opacity)
         }
       }

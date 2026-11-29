@@ -26,6 +26,12 @@ struct TranscriptView: View {
   /// Names for the speaker labels, when the server knows them; "Speaker 1" until then.
   @State private var speakers: (id: ULID, list: [Speaker]?)?
   @State private var following = true
+  /// The text is where the audio is and may be shown. Until then it is laid out unseen and moved there in jumps
+  /// (`place`): a long transcript opened part-way used to be seen scrolling down to its place for a few seconds.
+  @State private var placed = false
+  /// The last move was a jump to a paragraph not yet laid out: the step that then lines its word up is a jump too,
+  /// rather than a second, animated nudge.
+  @State private var jumped = false
   @State private var position = ScrollPosition(idType: Int.self)
   @State private var offsetY: CGFloat = 0
   @State private var viewportHeight: CGFloat = 0
@@ -50,7 +56,10 @@ struct TranscriptView: View {
   private func reader(_ segments: [TranscriptSegment]) -> some View {
     let current = TranscriptPosition.segmentIndex(segments, at: engine.positionMs)
     let word = current.flatMap { TranscriptPosition.wordIndex(segments[$0], at: engine.positionMs) }
-    return ScrollView {
+    // Jumps to a paragraph go through the reader's proxy, which lays the list out until the row is really there; a
+    // scroll position asked for a far row of a lazy list lands wherever its guessed heights put it, often the end.
+    return ScrollViewReader { proxy in
+    ScrollView {
       LazyVStack(alignment: .leading, spacing: 24) {
         ForEach(segments.indices, id: \.self) { i in
           SegmentRow(
@@ -69,24 +78,29 @@ struct TranscriptView: View {
           .onGeometryChange(for: CGRect?.self) { proxy in i == current ? proxy.frame(in: .scrollView) : nil } action: {
             if let frame = $0 { spokenFrame = (i, frame) }
           }
+          // A lazy row scrolled away is no longer measured: its last frame would pass for where it still is.
+          .onDisappear { if spokenFrame?.index == i { spokenFrame = nil } }
         }
       }
       .scrollTargetLayout()
       .padding(.vertical, 12)
     }
     .scrollPosition($position)
+    .opacity(placed ? 1 : 0)
+    .overlay { if !placed { ProgressView("Loading transcript…") } }
+    .task(id: transcriptID) { await place(segments, proxy) }
     .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, rect in
       offsetY = rect.minY
       viewportHeight = rect.height
     }
     // Only the reader's own drag stops following; the scrolling below never does.
     .onScrollPhaseChange { _, phase in if phase == .interacting { following = false } }
-    .onChange(of: word) { follow(segments, current: current, word: word, force: false) }
-    .onChange(of: spokenFrame?.frame) { follow(segments, current: current, word: word, force: false) }
-    .onChange(of: following) { follow(segments, current: current, word: word, force: true) }
-    .onChange(of: covered) { follow(segments, current: current, word: word, force: true) }
-    .onAppear { follow(segments, current: current, word: word, force: true) }
-    .onChange(of: textSize) { follow(segments, current: current, word: word, force: true) }
+    .onChange(of: word) { follow(segments, current: current, word: word, force: false, proxy) }
+    .onChange(of: spokenFrame?.frame) { follow(segments, current: current, word: word, force: false, proxy) }
+    .onChange(of: following) { follow(segments, current: current, word: word, force: true, proxy) }
+    .onChange(of: covered) { follow(segments, current: current, word: word, force: true, proxy) }
+    .onAppear { follow(segments, current: current, word: word, force: true, proxy) }
+    .onChange(of: textSize) { follow(segments, current: current, word: word, force: true, proxy) }
     .overlay(alignment: .bottom) {
       if !following {
         Button {
@@ -100,28 +114,71 @@ struct TranscriptView: View {
       }
     }
     .animation(.easeInOut(duration: 0.2), value: following)
+    }
   }
 
   /// Bring the spoken word's line to the anchor. Unforced, it moves only once the word is a line away from it, so the
   /// text steps up one line at a time. A segment that isn't laid out yet (after a seek) is jumped to first.
-  private func follow(_ segments: [TranscriptSegment], current: Int?, word: Int?, force: Bool) {
-    guard following, let current, viewportHeight > 0 else { return }
-    guard let measured = spokenFrame, measured.index == current else {
-      position.scrollTo(id: current, anchor: UnitPoint(x: 0, y: anchor))
+  private func follow(_ segments: [TranscriptSegment], current: Int?, word: Int?, force: Bool, _ proxy: ScrollViewProxy) {
+    // Until the text has been put in its place, `place` moves it.
+    guard placed, following, let current, viewportHeight > 0 else { return }
+    guard let off = offset(segments, current: current, word: word) else {
+      jumped = true
+      proxy.scrollTo(current, anchor: UnitPoint(x: 0, y: anchor))
       return
     }
+    guard force || jumped || abs(off) > lineHeight * 0.75 else { return }
+    let far = jumped || abs(off) > viewportHeight * 2
+    jumped = false
+    withAnimation(far ? nil : .easeInOut(duration: 0.3)) {
+      position.scrollTo(y: max(0, offsetY + off))
+    }
+  }
+
+  /// How far the spoken word's line is below the anchor; nil while its paragraph isn't laid out, so can't be measured.
+  private func offset(_ segments: [TranscriptSegment], current: Int, word: Int?) -> CGFloat? {
+    guard let measured = spokenFrame, measured.index == current else { return nil }
     let segment = segments[current]
     let frame = measured.frame
     // How far down its paragraph the word sits, by characters: close enough to find its line.
     let before = segment.words.prefix(max(word ?? 0, 0)).reduce(0) { $0 + $1.text.count + 1 }
     let total = max(segment.words.reduce(0) { $0 + $1.text.count + 1 }, 1)
     let wordY = frame.minY + frame.height * CGFloat(before) / CGFloat(total)
-    let off = wordY - viewportHeight * anchor
-    guard force || abs(off) > lineHeight * 0.75 else { return }
-    let far = abs(off) > viewportHeight * 2
-    withAnimation(far ? nil : .easeInOut(duration: 0.3)) {
-      position.scrollTo(y: max(0, offsetY + off))
+    return wordY - viewportHeight * anchor
+  }
+
+  /// Put the text where the audio is before it is first seen. A paragraph far down a lazy list is reached in a few
+  /// jumps (each lays out more of the list and lands nearer), then its word's line is brought to the anchor; none
+  /// of it animated, and none of it shown. It gives up after a second and shows the text wherever it is.
+  private func place(_ segments: [TranscriptSegment], _ proxy: ScrollViewProxy) async {
+    placed = false
+    // In place twice running: a jump can pass the row on its way somewhere else.
+    var settled = 0
+    for _ in 0..<60 where !Task.isCancelled {
+      guard viewportHeight > 0 else {
+        try? await Task.sleep(for: .milliseconds(16))
+        continue
+      }
+      // Before the first word there is nothing to bring into view: the text starts at its top.
+      guard let current = TranscriptPosition.segmentIndex(segments, at: engine.positionMs) else { break }
+      let word = TranscriptPosition.wordIndex(segments[current], at: engine.positionMs)
+      if let off = offset(segments, current: current, word: word) {
+        // At the very top or bottom the list can't move further; near enough is in place.
+        if abs(off) <= lineHeight * 0.75 || (off < 0 && offsetY <= 0) {
+          settled += 1
+          if settled == 2 { break }
+        } else {
+          settled = 0
+          position.scrollTo(y: max(0, offsetY + off))
+        }
+      } else {
+        settled = 0
+        proxy.scrollTo(current, anchor: UnitPoint(x: 0, y: anchor))
+      }
+      try? await Task.sleep(for: .milliseconds(25))
     }
+    guard !Task.isCancelled else { return }
+    placed = true
   }
 
   private func load() async {
