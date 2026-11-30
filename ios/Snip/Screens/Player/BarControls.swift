@@ -5,7 +5,7 @@ import UIKit
 /// The player's controls as items of the system's vertical bar: the column iOS 27.1 runs down the trailing edge of
 /// the iPhone Duo's outer display and of its inner display held wide, which holds the status bar (and, elsewhere in the
 /// app, the back button and the tab bar). There the column is otherwise empty under the clock, so the controls move
-/// into it as separate items, one above the other: speed (Skip ad in its place during an ad break), back 15, play or
+/// into it as separate items, one above the other: an ad action when available, speed, back 15, play or
 /// pause, forward 30, and Snip at the foot, nearest the thumb. The page they leave gets the room: on the outer display
 /// the transcript, held wide the cover. Only applied where the system draws a vertical bar (`VerticalBar`); elsewhere
 /// the controls stay in their row on the page (TransportRow).
@@ -18,6 +18,10 @@ struct BarControls: ViewModifier {
     if #available(iOS 27.1, *) {
       content
         .toolbar {
+          if enabled, let offer = AdOffer.of(engine) {
+            ToolbarItem(placement: .bottomBar) { adAction(offer) }.axisBehavior(.verticalPreferred)
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+          }
           ToolbarItem(placement: .bottomBar) { speed }.axisBehavior(.verticalPreferred)
           ToolbarSpacer(.fixed, placement: .bottomBar)
           ToolbarItem(placement: .bottomBar) { skip(-15_000, "gobackward.15", "Back 15 seconds") }.axisBehavior(.verticalPreferred)
@@ -35,23 +39,28 @@ struct BarControls: ViewModifier {
     }
   }
 
-  @ViewBuilder private var speed: some View {
-    if let offer = AdOffer.of(engine) {
-      Button { offer.act(on: engine) } label: {
-        Text(offer == .skip ? "Skip\nad" : "Undo\nskip")
-          .font(.footnote.weight(.bold))
-          .multilineTextAlignment(.center)
-          .frame(width: 56, height: 56)
+  private func adAction(_ offer: AdOffer) -> some View {
+    Button { offer.act(on: engine) } label: {
+      VStack(spacing: 4) {
+        Image(systemName: offer == .skip ? "forward.end.fill" : "arrow.uturn.backward").imageScale(.small)
+        Text(offer == .skip ? "Skip\nad" : "Undo\nskip").multilineTextAlignment(.center).lineLimit(2)
       }
-    } else {
-      Button { engine.cycleSpeed() } label: {
-        Text(engine.speed.formatted(.number.precision(.fractionLength(0...2))) + "×")
-          .font(.title3.weight(.bold).monospacedDigit())
-          .minimumScaleFactor(0.6)
-          .frame(width: 56, height: 56)
-      }
-      .accessibilityLabel("Speed \(engine.speed.formatted(.number.precision(.fractionLength(0...2))))")
+      .font(.footnote.weight(.bold))
+      .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+      .frame(width: 56, height: 76)
+      .contentShape(.rect)
     }
+    .accessibilityLabel(Text(offer.title))
+  }
+
+  private var speed: some View {
+    Button { engine.cycleSpeed() } label: {
+      Text(engine.speed.formatted(.number.precision(.fractionLength(0...2))) + "×")
+        .font(.title3.weight(.bold).monospacedDigit())
+        .minimumScaleFactor(0.6)
+        .frame(width: 56, height: 56)
+    }
+    .accessibilityLabel("Speed \(engine.speed.formatted(.number.precision(.fractionLength(0...2))))")
   }
 
   private func skip(_ by: Int, _ symbol: String, _ label: String) -> some View {

@@ -136,6 +136,6 @@ the read-along and the two-column sideways player.
 
 A design pass on 2026-11-01 reviewed every screen in light, dark and sideways. Conventions it settled: orange marks the
 primary action and nothing else is off-palette (swipe actions included); captions are footnote and secondary; "Up Next"
-is spelled that way everywhere; a snip's time reads `5:05 · 1 min 31 sec`; during an ad, Skip ad stands in the speed
-button's slot so the controls never move; the snip page's play glyph says whether the clip plays audio or video. Scripted
+is spelled that way everywhere; a snip's time reads `5:05 · 1 min 31 sec`; during an ad, Skip ad appears above the
+transport controls without replacing speed; the snip page's play glyph says whether the clip plays audio or video. Scripted
 simulator runs pass `-muteAudio 1`, and `-snipMode adjust` opens a snip page in the editor for screenshots.

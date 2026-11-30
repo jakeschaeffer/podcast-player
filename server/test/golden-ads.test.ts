@@ -1,5 +1,5 @@
 /**
- * Golden cases for ad detection, ads_v3 (core/ads/detect.ts): the three signals (speech the publisher's text lacks,
+ * Golden cases for ad detection (core/ads/detect.ts): the three signals (speech the publisher's text lacks,
  * sponsor phrases, ad chapters), how overlapping signals merge, every phrase the detector knows, and its options.
  * The phone finds ad breaks itself on the build with no server (docs/store-app-plan.md); the Swift port
  * (ios/Packages/SnipCore) replays this file. Sponsors, shows and speech are invented.
@@ -78,6 +78,10 @@ add("publisher gap with a sponsor phrase, verbatim text", { speech: withAd, publ
 add("publisher gap with a sponsor phrase, edited text", { speech: withAd, publisher: { transcript: article, verbatim: false }, duration_ms: DURATION });
 add("publisher gap alone, edited text", { speech: withAside, publisher: { transcript: article, verbatim: false }, duration_ms: DURATION });
 add("publisher gap alone, verbatim text", { speech: withAside, publisher: { transcript: article, verbatim: true }, duration_ms: DURATION });
+const contentChapter = { start_ms: T1 - 10_000, end_ms: T2 + 10_000, kind: "content" };
+add("a spoken quotation omitted from the article inside a content chapter", { speech: withAside, publisher: { transcript: article, verbatim: true }, chapters: [contentChapter], duration_ms: DURATION });
+add("a sponsor cue corroborates a gap inside a content chapter", { speech: withAd, publisher: { transcript: article, verbatim: true }, chapters: [contentChapter], duration_ms: DURATION });
+add("an ad chapter corroborates a gap inside a content chapter", { speech: withAside, publisher: { transcript: article, verbatim: true }, chapters: [contentChapter, ad(T1, T2)], duration_ms: DURATION });
 add("publisher gap alone, edited text, confirmed by an ad chapter", { speech: withAside, publisher: { transcript: article, verbatim: false }, chapters: [ad(T1 - 500, T2)], duration_ms: DURATION });
 add("publisher gap beside a chapter that is not an ad", { speech: withAside, publisher: { transcript: article, verbatim: false }, chapters: [{ start_ms: T1, end_ms: T2, kind: "content" }], duration_ms: DURATION });
 add("a lone gap exactly as long as the lone-gap minimum", { speech: withAside, publisher: { transcript: article, verbatim: true }, duration_ms: DURATION }, { lone_gap_min_ms: GAP_MS });
@@ -595,7 +599,7 @@ function buildCases() {
   });
 }
 
-describe("ads_v3 golden cases", () => {
+describe(`${AD_DETECTOR_VERSION} golden cases`, () => {
   const built = buildCases();
   const by = new Map(built.map((c) => [c.name, c.expect]));
   const of = (name: string): AdBreak[] => {
@@ -613,6 +617,9 @@ describe("ads_v3 golden cases", () => {
     expect(of("publisher gap with a sponsor phrase, verbatim text")).toEqual([{ start_ms: T1, end_ms: T2 - 100, confidence: "high", sources: ["publisher_gap", "sponsor_phrase"], cue: "this episode is brought to you by" }]);
     expect(of("publisher gap alone, edited text")).toEqual([]);
     expect(of("publisher gap alone, verbatim text")).toEqual([{ start_ms: T1, end_ms: T2 - 100, confidence: "medium", sources: ["publisher_gap"], cue: null }]);
+    expect(of("a spoken quotation omitted from the article inside a content chapter")).toEqual([]);
+    expect(of("a sponsor cue corroborates a gap inside a content chapter").map((b) => b.sources)).toEqual([["publisher_gap", "sponsor_phrase"]]);
+    expect(of("an ad chapter corroborates a gap inside a content chapter").map((b) => b.sources)).toEqual([["publisher_gap", "ad_chapter"]]);
     expect(of("publisher gap alone, edited text, confirmed by an ad chapter").map((b) => b.sources)).toEqual([["publisher_gap", "ad_chapter"]]);
     expect(of("a lone gap exactly as long as the lone-gap minimum")).toHaveLength(1);
     expect(of("a lone gap one millisecond short of the lone-gap minimum")).toEqual([]);

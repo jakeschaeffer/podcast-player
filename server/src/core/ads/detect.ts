@@ -21,7 +21,7 @@ import { normalizeToken } from "../transcript/tokens.js";
 import type { NormalizedTranscript } from "../transcript/types.js";
 
 /** Bump when the rules change; stored detections from an older version are recomputed. */
-export const AD_DETECTOR_VERSION = "ads_v3";
+export const AD_DETECTOR_VERSION = "ads_v4";
 
 export type AdSource = "publisher_gap" | "sponsor_phrase" | "ad_chapter";
 
@@ -137,8 +137,12 @@ export function detectAds(input: AdInput, options: Partial<AdOptions> = {}): AdB
     const gap = group.find((c) => c.source === "publisher_gap");
     const chapter = group.find((c) => c.source === "ad_chapter");
     const read = group.find((c) => c.source === "sponsor_phrase" && c.firm) ?? group.find((c) => c.source === "sponsor_phrase");
-    // A gap alone is an aside or a cut passage unless the text is verbatim and the gap is long.
-    if (gap && !chapter && !read && !gap.qualifies && !cueIn(cues, words, gap.start_ms, gap.end_ms)) continue;
+    if (gap && !chapter && !read) {
+      const cue = cueIn(cues, words, gap.start_ms, gap.end_ms);
+      // Even an otherwise verbatim article can omit a spoken quotation inside a content chapter.
+      const inContent = input.chapters?.some((c) => c.kind === "content" && c.start_ms <= gap.start_ms && c.end_ms >= gap.end_ms);
+      if (inContent ? !cue?.strong : !gap.qualifies && !cue) continue;
+    }
     // Without a gap, the break opens at the earliest signal: a read opens on its cue's sentence, which can come after
     // the ad's first lines ("…the presenting sponsor"), or before a chapter's start where the model cut mid-sentence.
     const span = { start_ms: gap ? gap.start_ms : Math.min(...group.map((c) => c.start_ms)), end_ms: (gap ?? (read?.firm ? read : undefined) ?? chapter ?? read)!.end_ms };

@@ -1,6 +1,6 @@
 import Foundation
 
-// A port of server/src/core/ads/detect.ts (ads_v3), checked against contracts/golden/ads/ads_v3.json.
+// A port of server/src/core/ads/detect.ts (ads_v4), checked against contracts/golden/ads/ads_v4.json.
 // Change the TypeScript first, under a new version, never this port alone.
 //
 // Find the ad breaks in a recording, so the player can offer "Skip ad" while one plays. Pure and deterministic; no
@@ -26,7 +26,7 @@ import Foundation
 
 /// `AD_DETECTOR_VERSION` (server/src/core/ads/detect.ts). Bump when the rules change; stored detections from an older
 /// version are recomputed.
-public let adDetectorVersion = "ads_v3"
+public let adDetectorVersion = "ads_v4"
 
 /// `AdSource` (server/src/core/ads/detect.ts): a signal that found a break.
 public enum AdSource: String, Sendable, Equatable, Codable {
@@ -265,7 +265,12 @@ public func detectAds(_ input: AdInput, options opts: AdOptions = AdOptions()) -
     let chapter = group.first { $0.source == .adChapter }
     let read = group.first { $0.source == .sponsorPhrase && $0.firm } ?? group.first { $0.source == .sponsorPhrase }
     // A gap alone is an aside or a cut passage unless the text is verbatim and the gap is long.
-    if let gap, chapter == nil, read == nil, !gap.qualifies, cueIn(cues, words, gap.startMs, gap.endMs) == nil { continue }
+    if let gap, chapter == nil, read == nil {
+      let cue = cueIn(cues, words, gap.startMs, gap.endMs)
+      // Even an otherwise verbatim article can omit a spoken quotation inside a content chapter.
+      let inContent = input.chapters?.contains { $0.kind == "content" && $0.startMs <= gap.startMs && $0.endMs >= gap.endMs } ?? false
+      if inContent ? cue?.strong != true : !gap.qualifies && cue == nil { continue }
+    }
     // Without a gap, the break opens at the earliest signal: a read opens on its cue's sentence, which can come after
     // the ad's first lines ("…the presenting sponsor"), or before a chapter's start where the model cut mid-sentence.
     let startMs = gap?.startMs ?? group.map(\.startMs).min()!
