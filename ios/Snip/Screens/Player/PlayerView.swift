@@ -596,6 +596,7 @@ enum AdOffer: Equatable {
 struct SkipAdButton: View {
   @Environment(PlayerEngine.self) private var engine
   var compact = false
+  var onInteraction: () -> Void = {}
   /// The last thing offered, so the button keeps its words while it fades out.
   @State private var last = AdOffer.skip
 
@@ -603,7 +604,11 @@ struct SkipAdButton: View {
     let offer = AdOffer.of(engine)
     let shown = offer != nil
     let showing = offer ?? last
-    Button { offer?.act(on: engine) } label: {
+    Button {
+      guard let offer else { return }
+      onInteraction()
+      offer.act(on: engine)
+    } label: {
       HStack(spacing: 2) {
         if showing == .undo { Image(systemName: "arrow.uturn.backward").imageScale(.small) }
         Text(showing.title)

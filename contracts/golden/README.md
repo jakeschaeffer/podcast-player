@@ -18,6 +18,7 @@ reproduce every expected value. This is the contract; see `docs/cross-repo-snips
 | `transcript/align_v1.json` | `server/src/core/transcript/tokens.ts`, `align.ts` | `normalizeToken` (with every code point that survives it), and the banded word alignment: the edit script, the matched pairs and the error counts, inside the band and where the two sequences drift out of it |
 | `selection/sentencizer_v1.json` | `server/src/core/snip/sentencize.ts` | Sentences (`sentencizer_v1`) beyond the ones in `select_v2.json`: the merge rule for short fragments, every option, the 120 s margin, and transcripts no provider would produce |
 | `ads/ads_v3.json` | `server/src/core/ads/detect.ts` | Ad breaks (`ads_v3`): edges, confidence, sources and cue for each signal alone and together (speech the publisher's text lacks, sponsor phrases, ad chapters), every phrase the detector knows with near misses, how overlapping signals merge, and every option |
+| `ads/ads_v4.json` | `server/src/core/ads/detect.ts` | Current ad detection contract: a gap entirely within a content chapter needs an ad chapter or a strong sponsor cue/read before it counts |
 
 Transcripts inside the files use the API shape (`GET /v1/transcripts/{id}`): segments `{s, e, spk, w0, words}` with
 words as `[start_ms, end_ms, text]` tuples and `w0` the global index of a segment's first word. A port reads one back

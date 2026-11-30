@@ -3,7 +3,7 @@ import Testing
 
 @testable import SnipCore
 
-/// Replays every case in contracts/golden/ads/ads_v3.json against the Swift port.
+/// Replays every case in the current ad detection contract against the Swift port.
 struct AdsGoldenTests {
   struct File: Decodable {
     let version: String
@@ -91,9 +91,9 @@ struct AdsGoldenTests {
     var testDescription: String { name }
   }
 
-  static let golden: File = Golden.load("ads/ads_v3.json")
+  static let golden: File = Golden.load("ads/\(adDetectorVersion).json")
 
-  @Test func fileIsAdsV3() {
+  @Test func fileMatchesDetectorVersion() {
     #expect(Self.golden.version == adDetectorVersion)
     #expect(Self.golden.defaultOptions.isComplete)
     #expect(Self.golden.defaultOptions.options == AdOptions())

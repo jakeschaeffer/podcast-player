@@ -90,9 +90,8 @@ struct Scrubber: View {
 }
 
 /// Speed, skip back 15, play or pause, skip forward 30, Snip: the player's controls, the same wherever the player is
-/// shown. Snip is the app's main action, so it is the accent button. During a suspected ad break, Skip ad stands in the
-/// speed button's place, in its slot's width so the other controls never move; Snip has a slot of the same width at
-/// the other end, so the row is symmetric and play sits in the middle of it. `onInteraction` is told of every press.
+/// shown. The ad action appears above the trailing edge without replacing speed. Equal end slots keep play centered.
+/// `onInteraction` is told of every press.
 struct TransportRow: View {
   @Environment(AppModel.self) private var model
   @Environment(PlayerEngine.self) private var engine
@@ -106,26 +105,25 @@ struct TransportRow: View {
   static let ink = Color(red: 0x0E / 255, green: 0x0F / 255, blue: 0x11 / 255)
 
   var body: some View {
-    HStack {
-      // One slot for speed and the ad buttons (Skip ad, Undo skip), as wide as the widest of them (kept in the
-      // layout unseen), so neither spills onto the button beside it and nothing moves when they come and go.
-      let offer = AdOffer.of(engine)
-      ZStack(alignment: .leading) {
-        adSlot
-        Button { press { engine.cycleSpeed() } } label: {
-          Text(engine.speed.formatted(.number.precision(.fractionLength(0...2))) + "×")
-            .font((large ? Font.title2.weight(.bold) : .callout.weight(.semibold)).monospacedDigit())
-            .frame(minWidth: large ? 64 : 44, minHeight: large ? 64 : 44)
-        }
-        .opacity(offer == nil ? 1 : 0)
-        .allowsHitTesting(offer == nil)
-        if let offer {
-          Button { press { offer.act(on: engine) } } label: { adButton(offer) }
-            .transition(.opacity)
-            .id(offer)
-        }
+    VStack(alignment: .trailing, spacing: 6) {
+      if AdOffer.of(engine) != nil {
+        SkipAdButton(onInteraction: onInteraction)
       }
-      .animation(.easeInOut(duration: 0.25), value: offer)
+      controls
+    }
+  }
+
+  private var controls: some View {
+    HStack {
+      Button { press { engine.cycleSpeed() } } label: {
+        Text(engine.speed.formatted(.number.precision(.fractionLength(0...2))) + "×")
+          .font((large ? Font.title2.weight(.bold) : .callout.weight(.semibold)).monospacedDigit())
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+          .frame(width: large ? 80 : 48, height: large ? 80 : 48, alignment: .leading)
+      }
+      .contentShape(.rect)
+      .accessibilityLabel("Speed \(engine.speed.formatted(.number.precision(.fractionLength(0...2))))")
       Spacer(minLength: 0)
       Button { press { engine.skip(by: -15_000) } } label: { Image(systemName: "gobackward.15").font(large ? .system(size: 40) : .title2).frame(minWidth: large ? 64 : nil, minHeight: large ? 64 : nil) }
       Spacer(minLength: 0)
@@ -139,50 +137,25 @@ struct TransportRow: View {
       Spacer(minLength: 0)
       Button { press { engine.skip(by: 30_000) } } label: { Image(systemName: "goforward.30").font(large ? .system(size: 40) : .title2).frame(minWidth: large ? 64 : nil, minHeight: large ? 64 : nil) }
       Spacer(minLength: 0)
-      // The same slot at this end, with Snip at its edge: with the ends equal, the spacers put play in the middle.
-      ZStack(alignment: .trailing) {
-        adSlot
-        Button {
-          press { Task { await model.snip() } }
-        } label: {
-          Image(systemName: "scissors")
-            .font((large ? Font.title : .title3).weight(.semibold))
-            .foregroundStyle(Self.ink)
-            .frame(width: large ? 80 : 48, height: large ? 80 : 48)
-            .background(Color.accentColor, in: .circle)
-        }
-        .accessibilityLabel("Snip")
-        .sensoryFeedback(.impact, trigger: model.snipCard.map(ObjectIdentifier.init))
-        // Its slot stays, so play keeps the middle of the row.
-        .available(model.hasServer)
+      // Its slot stays, so play keeps the middle of the row.
+      Button {
+        press { Task { await model.snip() } }
+      } label: {
+        Image(systemName: "scissors")
+          .font((large ? Font.title : .title3).weight(.semibold))
+          .foregroundStyle(Self.ink)
+          .frame(width: large ? 80 : 48, height: large ? 80 : 48)
+          .background(Color.accentColor, in: .circle)
       }
+      .accessibilityLabel("Snip")
+      .sensoryFeedback(.impact, trigger: model.snipCard.map(ObjectIdentifier.init))
+      .available(model.hasServer)
     }
     .buttonStyle(.plain)
     .shadow(color: .black.opacity(onVideo ? 0.6 : 0), radius: 6)
     // Five controls share one row; past the largest ordinary text size they would no longer fit it.
     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
   }
-
-  /// Every ad button laid over one another, unseen: what sizes a slot.
-  private var adSlot: some View {
-    ZStack {
-      adButton(.skip)
-      adButton(.undo)
-    }
-    .hidden()
-  }
-
-  private func adButton(_ offer: AdOffer) -> some View {
-    Text(offer.title)
-      .font(.footnote.weight(.bold))
-      .foregroundStyle(onVideo ? Color.white : Color.primary)
-      .padding(.horizontal, 10)
-      .frame(height: 34)
-      .overlay { Capsule().stroke(Color.accentColor, lineWidth: 1.5) }
-      .contentShape(.capsule)
-      .fixedSize()
-  }
-
   private func press(_ action: () -> Void) {
     onInteraction()
     action()
