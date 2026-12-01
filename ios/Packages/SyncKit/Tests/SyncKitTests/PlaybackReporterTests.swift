@@ -7,11 +7,15 @@ import Testing
 actor FakeServer {
   var received: [(ULID, PlaybackReport)] = []
   var failWith: APIError?
+  private var lastSeq: [ULID: Int] = [:]
 
   func setFailure(_ error: APIError?) { failWith = error }
+  func seedSequence(_ seq: Int, for id: ULID) { lastSeq[id] = seq }
 
   func handle(_ id: ULID, _ report: PlaybackReport) throws {
     if let failWith { throw failWith }
+    guard report.seq > (lastSeq[id] ?? 0) else { return }
+    lastSeq[id] = report.seq
     received.append((id, report))
   }
 }
@@ -21,15 +25,32 @@ struct PlaybackReporterTests {
     FileManager.default.temporaryDirectory.appending(path: "reporter-\(UUID().uuidString).json")
   }
 
+  @Test func newOutboxCanSaveProgressPastAnExistingServerSequence() async {
+    let server = FakeServer()
+    await server.seedSequence(5_346, for: "A")
+    let file = tempFile()
+    defer { try? FileManager.default.removeItem(at: file) }
+    let reporter = PlaybackReporter(file: file) { try await server.handle($0, $1) }
+    let now = Date(timeIntervalSince1970: 1_795_000_000)
+    await reporter.report(assetID: "A", positionMs: 4_400_000, speed: 1, playing: false, finished: false, at: now)
+    await reporter.report(assetID: "A", positionMs: 4_390_000, speed: 1, playing: false, finished: false, at: now)
+    let reports = await server.received.map(\.1)
+    #expect(reports.count == 2)
+    #expect((reports.first?.seq ?? 0) > 5_346)
+    #expect((reports.last?.seq ?? 0) > (reports.first?.seq ?? 0))
+    #expect(reports.last?.positionMs == 4_390_000)
+  }
+
   @Test func offlineReportsKeepOnlyTheLatestPerAssetAndReplayInSeqOrder() async {
     let server = FakeServer()
     await server.setFailure(APIError(status: 0, code: "network", message: "offline"))
     let file = tempFile()
     let reporter = PlaybackReporter(file: file) { try await server.handle($0, $1) }
 
-    await reporter.report(assetID: "A", positionMs: 1_000, speed: 1, playing: true, finished: false)
-    await reporter.report(assetID: "B", positionMs: 5_000, speed: 1, playing: true, finished: false)
-    await reporter.report(assetID: "A", positionMs: 2_000, speed: 1, playing: false, finished: false)
+    let now = Date(timeIntervalSince1970: 1_795_000_000)
+    await reporter.report(assetID: "A", positionMs: 1_000, speed: 1, playing: true, finished: false, at: now)
+    await reporter.report(assetID: "B", positionMs: 5_000, speed: 1, playing: true, finished: false, at: now)
+    await reporter.report(assetID: "A", positionMs: 2_000, speed: 1, playing: false, finished: false, at: now.addingTimeInterval(-1))
     #expect(await reporter.pendingCount == 2)
 
     // A relaunch reads the outbox back from disk.
@@ -39,7 +60,7 @@ struct PlaybackReporterTests {
 
     let got = await server.received
     #expect(got.map(\.0) == ["B", "A"])
-    #expect(got.map(\.1.seq) == [2, 3])
+    #expect(got.map(\.1.seq) == [1_795_000_000_001, 1_795_000_000_002])
     #expect(got.last?.1.positionMs == 2_000)
     #expect(await relaunched.pendingCount == 0)
   }

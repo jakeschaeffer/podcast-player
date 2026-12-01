@@ -122,7 +122,7 @@ struct SnipPill: View {
   var docked = true
 
   /// How long a finished snip's bar stays.
-  static let readyFor = Duration.seconds(15)
+  static let readyFor = Duration.seconds(5)
 
   /// The title being typed; nil when not renaming.
   @State private var draft: String?

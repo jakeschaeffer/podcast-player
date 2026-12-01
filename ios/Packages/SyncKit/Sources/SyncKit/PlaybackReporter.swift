@@ -31,10 +31,13 @@ public actor PlaybackReporter {
   }
 
   public func report(assetID: ULID, positionMs: Int, speed: Double, playing: Bool, finished: Bool, at date: Date = .now) async {
-    state.seq += 1
+    let observedAt = Int(date.timeIntervalSince1970 * 1000)
+    // The device login can survive a lost outbox. A fresh counter must not start at 1 and silently lose
+    // to the server's previous counter. Keep increasing within a millisecond and across clock adjustments.
+    state.seq = max(state.seq + 1, observedAt)
     let body = PlaybackReport(
       positionMs: positionMs, speed: speed, playing: playing, finished: finished, seq: state.seq,
-      observedAt: Int(date.timeIntervalSince1970 * 1000))
+      observedAt: observedAt)
     state.outbox[assetID] = Entry(assetID: assetID, report: body)
     save()
     await flush()
