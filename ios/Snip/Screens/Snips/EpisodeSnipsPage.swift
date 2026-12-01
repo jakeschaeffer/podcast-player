@@ -58,6 +58,30 @@ struct EpisodeSnipsPage: View {
         .listRowInsets(EdgeInsets(top: 8, leading: Self.rowInsets.leading, bottom: 12, trailing: Self.rowInsets.trailing))
       if let error {
         Text(error).font(.body).foregroundStyle(.red).listRowSeparator(.hidden)
+      } else if waiting.isEmpty {
+        // Keep status rows in the scroll layout so they can't cover a taller Dynamic Type header.
+        if snips == nil {
+          ProgressView()
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+            .listRowInsets(Self.rowInsets)
+            .listRowSeparator(.hidden)
+        } else if snips?.isEmpty == true {
+          VStack(spacing: 12) {
+            Image(systemName: "scissors")
+              .font(.largeTitle)
+              .accessibilityHidden(true)
+            Text("No snips from this episode")
+              .font(.headline)
+              .multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity)
+          .padding(.vertical, 24)
+          .listRowInsets(Self.rowInsets)
+          .listRowSeparator(.hidden)
+        }
       }
       ForEach(waiting) { pending in
         Button { model.editingWaiting = pending } label: { waitingRow(pending) }
@@ -78,13 +102,6 @@ struct EpisodeSnipsPage: View {
       }
     }
     .listStyle(.plain)
-    .overlay {
-      if snips == nil && error == nil && waiting.isEmpty {
-        ProgressView()
-      } else if snips?.isEmpty == true && waiting.isEmpty {
-        ContentUnavailableView("No snips from this episode", systemImage: "scissors")
-      }
-    }
     // Named for the back button and VoiceOver; the head already says the show, so the bar shows no title.
     .navigationTitle(episode.showTitle ?? "Snips")
     .navigationBarTitleDisplayMode(.inline)
@@ -132,7 +149,7 @@ struct EpisodeSnipsPage: View {
         }
       }
       Text(episode.title).font(.title.weight(.heavy)).lineLimit(3)
-      shareButton
+      if shareable > 0 { shareButton }
     }
   }
 
@@ -140,7 +157,7 @@ struct EpisodeSnipsPage: View {
     Button { Task { await shareAll() } } label: {
       HStack(spacing: 10) {
         if sharing { ProgressView().tint(.black) } else { Image(systemName: "square.and.arrow.up") }
-        Text(shareable == 1 ? "Share the snip" : shareable > 0 ? "Share all \(shareable) snips" : "Share all")
+        Text(shareable == 1 ? "Share the snip" : "Share all \(shareable) snips")
       }
       .font(.title3.weight(.bold))
       .foregroundStyle(.black)
@@ -149,8 +166,7 @@ struct EpisodeSnipsPage: View {
       .contentShape(.capsule)
     }
     .buttonStyle(.plain)
-    .disabled(sharing || shareable == 0)
-    .opacity(shareable == 0 && snips != nil ? 0.4 : 1)
+    .disabled(sharing)
     .padding(.top, 6)
   }
 
