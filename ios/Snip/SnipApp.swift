@@ -79,6 +79,12 @@ struct RootView: View {
   /// An episode is in the player, or on its way into it.
   private var hasEpisode: Bool { model.engine.episode != nil || model.engine.status == .loading }
 
+  private var pendingAdRefreshAsset: ULID? {
+    let engine = model.engine
+    guard model.hasServer, engine.status == .ready, engine.episode?.processing.hasPendingAdInputs == true else { return nil }
+    return engine.assetID
+  }
+
   /// The player's sheet or cover was dismissed on its own kind of display: closed by the owner, unless the device was
   /// folded or opened a moment ago. Then it is the hand-over between the two going wrong (the new one can't be shown
   /// while the old one is still leaving, and SwiftUI reports it dismissed), so the player is shown again once that is
@@ -115,6 +121,16 @@ struct RootView: View {
     // The floating glass tab bar let the last row's words show through it and run into its labels (the Duo open and
     // turned tall most of all): a hard edge ends every list cleanly above the bar.
     .scrollEdgeEffectStyle(.hard, for: .bottom)
+    // Follow the server inputs even after the transcript view stops loading or the player is minimized.
+    // The detail response recomputes ad breaks when any input changed; it does not restart playback.
+    .task(id: pendingAdRefreshAsset) { [asset = pendingAdRefreshAsset, engine = model.engine] in
+      guard let asset else { return }
+      while !Task.isCancelled && pendingAdRefreshAsset == asset {
+        do { try await Task.sleep(for: .seconds(5)) } catch { return }
+        guard !Task.isCancelled, pendingAdRefreshAsset == asset, model.engine === engine else { return }
+        await engine.refreshEpisode(keepingAsset: asset)
+      }
+    }
     // Only with something to show: an empty "Nothing playing" bar was one more layer over every list, and a tap on it
     // opened an empty player.
     .modifier(MiniPlayerAccessory(showPlayer: $showPlayer, enabled: !model.readingSideways && hasEpisode))

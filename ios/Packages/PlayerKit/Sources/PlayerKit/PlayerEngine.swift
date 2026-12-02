@@ -253,8 +253,10 @@ public final class PlayerEngine {
   }
 
   /// Re-read the loaded episode (transcript, processing, snip count) without touching playback.
-  public func refreshEpisode() async {
-    guard let id = episode?.id, status == .ready || status == .details, let fresh = try? await api.episode(id), episode?.id == id else { return }
+  public func refreshEpisode(keepingAsset asset: ULID? = nil) async {
+    guard let id = episode?.id, status == .ready || status == .details,
+          let fresh = try? await api.episode(id), !Task.isCancelled, episode?.id == id,
+          asset == nil || (assetID == asset && fresh.asset?.id == asset) else { return }
     episode = fresh
   }
 

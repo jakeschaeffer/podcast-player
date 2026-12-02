@@ -162,6 +162,11 @@ public struct Processing: Codable, Sendable, Hashable {
   public let transcript: JobState
   public let text: JobState
   public let summary: JobState
+
+  /// These jobs can change the ad breaks independently of when the transcript first appears.
+  public var hasPendingAdInputs: Bool {
+    [transcript, text, summary].contains { $0 == .queued || $0 == .running }
+  }
 }
 
 public struct Resume: Codable, Sendable, Hashable {
