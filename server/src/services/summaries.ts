@@ -29,6 +29,13 @@ export async function summarizeEpisodeJob(ctx: AppContext, job: Job<{ asset_id: 
     { transcript, duration_ms: asset.duration_ms, metadata: { show_title: feed.title ?? "", episode_title: episode.title, description_text: htmlToText(episode.description_html), language: transcript.language } },
     model,
   );
+  // A timeout or dropped call is not a verdict on the summary: let the queue retry it (as speakers and snips do).
+  // A model that refuses us (not logged in, no binary) will not answer a retry either, so that fails at once.
+  if (!result.ok && result.transport_error) {
+    const message = result.problems.join("; ");
+    const refused = /unauthori[sz]ed|\b401\b|not logged in|log ?in\b|ENOENT|command not found/i.test(message);
+    if (!refused) throw new Error(`episode summary model call failed on attempt ${result.attempts}: ${message}`);
+  }
   if (!result.ok) throw new NonRetryable(`episode summary rejected after ${result.attempts} attempts: ${result.problems.join("; ")}`);
   const id = newId();
   ctx.db.transaction(() => {
