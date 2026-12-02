@@ -2,7 +2,7 @@ import PlayerKit
 import PodcastAPI
 import SwiftUI
 
-/// Continue listening (the newest in-progress episode) and new episodes across all feeds. The queue button in the bar
+/// Continue listening (the episode loaded in the player) and new episodes across all feeds. The queue button in the bar
 /// pushes Up Next (UpNextView), as a player's queue button does; it is the way to the queue with nothing playing.
 struct TodayView: View {
   @Environment(AppModel.self) private var model
@@ -25,15 +25,13 @@ struct TodayView: View {
   /// How the past month's snips stand with Readwise, for the account menu; nil until read, or when the server is older.
   @State private var readwise: ReadwiseSummary?
 
-  private var current: Episode? {
-    episodes
-      .filter { ($0.resume.map { !$0.finished && $0.positionMs > 0 }) ?? false }
-      .max { ($0.resume?.updatedAt ?? 0) < ($1.resume?.updatedAt ?? 0) }
-  }
+  // The feed cache still populates New episodes, but never supplies a substitute for the mini player's episode.
+  private var current: EpisodeDetail? { engine.status == .ready ? engine.episode : nil }
 
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @State private var size = CGSize.zero
+  @State private var verticalBar = false
 
   /// The iPhone Duo open and held wide: what is under way (Continue listening, the next few up) on the left page, new
   /// episodes on the right, so no row runs across the fold.
@@ -64,8 +62,7 @@ struct TodayView: View {
         }
         if let current {
           Section("Continue listening") {
-            EpisodeRow(episode: current) { open(current) }
-              .episodeActions(current) { open(current, playing: true) }
+            ContinueListeningRow(episode: current) { showPlayer = true }
           }
         }
         if spread {
@@ -79,6 +76,9 @@ struct TodayView: View {
       List { newEpisodesSection }
         .contentMargins(.leading, 8, for: .scrollContent)
     }
+    // On the closed Duo, the system overlays its bar rather than reserving the full rail for the cards.
+    .padding(.trailing, verticalBar && !spread ? 76 : 0)
+    .background(VerticalBar(present: $verticalBar))
     .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
     .overlay { if !loaded && error == nil { ProgressView() } }
     .navigationTitle("Today")
@@ -244,6 +244,23 @@ private struct EpisodeActions: ViewModifier {
   private func add(atEnd: Bool = false) {
     model.addToQueue(episode, atEnd: atEnd)
     added += 1
+  }
+}
+
+private struct ContinueListeningRow: View {
+  @Environment(PlayerEngine.self) private var engine
+  let episode: EpisodeDetail
+  let open: () -> Void
+
+  var body: some View {
+    let row = episode.listItemForPlayback(
+      positionMs: engine.positionMs, durationMs: engine.durationMs, speed: engine.speed, finished: engine.finished
+    )
+    EpisodeRow(episode: row, action: open)
+      .episodeActions(row) {
+        engine.open(episode.id, autoplay: true)
+        open()
+      }
   }
 }
 
