@@ -3,8 +3,10 @@ import Foundation
 import PodcastAPI
 
 public enum AdSkip {
-  /// No skip is offered in a break's last moments: by the time the button could be pressed, the ad is over.
-  public static let tailMs = 1_500
+  /// Leave two seconds of lead-in before the content resumes. Do not offer another skip in that lead-in.
+  public static let tailMs = 2_000
+
+  public static func landingMs(for ad: AdBreak) -> Int { max(0, ad.endMs - tailMs) }
   /// How long "Undo skip" stays after a break was skipped on its own.
   public static let undoSeconds = 10
   /// The setting (UserDefaults, a Bool): skip each ad break as playback reaches it. Off by default.
@@ -12,7 +14,7 @@ public enum AdSkip {
 
   /// The suspected ad break playing at `positionMs`, if any: the one "Skip ad" would leave.
   public static func breakAt(_ breaks: [AdBreak]?, positionMs: Int) -> AdBreak? {
-    breaks?.first { positionMs >= $0.startMs && positionMs < $0.endMs - tailMs }
+    breaks?.first { positionMs >= $0.startMs && positionMs < landingMs(for: $0) }
   }
 
   /// With ads skipped automatically, the break to leave now: the one playing, unless the listener went into it
@@ -38,7 +40,7 @@ extension PlayerEngine {
 
   /// Seek past the ad break playing now (the Skip ad button).
   public func skipAd() {
-    if let b = currentAdBreak { seek(to: b.endMs) }
+    if let b = currentAdBreak { seek(to: AdSkip.landingMs(for: b)) }
   }
 
   /// Go back to the start of the break just skipped on its own; it then plays, as one the listener chose.
