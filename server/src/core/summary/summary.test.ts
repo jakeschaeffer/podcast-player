@@ -218,6 +218,22 @@ describe("episode summary", () => {
     expect(model.prompts[1]).toMatch(/Zelda/);
   });
 
+  it("flags a failed model call as a transport error and a rejected summary as not one", async () => {
+    const timedOut = await summarizeEpisode(input, new FakeModel([new Error("codex exec timed out after 180000 ms")]));
+    expect(timedOut.ok).toBe(false);
+    if (!timedOut.ok) {
+      expect(timedOut.transport_error).toBe(true);
+      expect(timedOut.attempts).toBe(1);
+    }
+    const bad = { preview: "The host talks to Zelda.", takeaways: [{ text: "t", sentence_id: 0 }], chapters: [{ start_sentence_id: 0, title: "Start", description: "", kind: "intro" as const }] };
+    const rejected = await summarizeEpisode(input, new FakeModel([bad, bad]));
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) {
+      expect(rejected.transport_error).toBe(false);
+      expect(rejected.attempts).toBe(2);
+    }
+  });
+
   it("uses windows and a reduce call for very long transcripts", async () => {
     const long = conversation(5, 150);
     const longDuration = long.segments.at(-1)!.end_ms + 1000;

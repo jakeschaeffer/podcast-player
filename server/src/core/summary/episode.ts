@@ -76,7 +76,7 @@ export type EpisodeSummaryInput = {
 
 export type EpisodeSummaryResult =
   | { ok: true; preview: string; takeaways: Takeaway[]; chapters: Chapter[]; repairs: string[]; model: string; prompt_version: string; attempts: number; mode: "single" | "windows" }
-  | { ok: false; problems: string[]; model: string | null; prompt_version: string; attempts: number; mode: "single" | "windows" };
+  | { ok: false; problems: string[]; model: string | null; prompt_version: string; attempts: number; mode: "single" | "windows"; transport_error: boolean };
 
 function fmt(ms: number): string {
   const s = Math.floor(ms / 1000);
@@ -250,10 +250,11 @@ export async function summarizeEpisode(
     } catch (err) {
       problems = [err instanceof SchemaMismatchError ? err.message : `model call failed: ${err instanceof Error ? err.message : String(err)}`];
       opts.onAttempt?.(attempt, problems);
-      if (!(err instanceof SchemaMismatchError)) return { ok: false, problems, model: modelName, prompt_version: prompt.version, attempts: attempt, mode };
+      // A failed call (timeout, exit, network) says nothing about the summary: let the caller retry it later.
+      if (!(err instanceof SchemaMismatchError)) return { ok: false, problems, model: modelName, prompt_version: prompt.version, attempts: attempt, mode, transport_error: true };
     }
   }
-  return { ok: false, problems, model: modelName, prompt_version: prompt.version, attempts: 2, mode };
+  return { ok: false, problems, model: modelName, prompt_version: prompt.version, attempts: 2, mode, transport_error: false };
 }
 
 function withFeedback(user: string, problems: string[]): string {
