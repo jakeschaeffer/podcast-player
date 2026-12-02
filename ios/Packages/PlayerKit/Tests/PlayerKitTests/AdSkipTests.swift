@@ -16,6 +16,13 @@ struct AdSkipTests {
     #expect(AdSkip.breakAt(breaks, positionMs: 660_000) == nil)
   }
 
+  @Test func skipLandsTwoSecondsBeforeContentWithoutOfferingTheSameBreakAgain() {
+    let landing = AdSkip.landingMs(for: breaks[1])
+    #expect(landing == 658_000)
+    #expect(AdSkip.breakAt(breaks, positionMs: landing) == nil)
+    #expect(AdSkip.automatic(breaks, positionMs: landing, playing: true, chosen: nil, skipped: nil) == nil)
+  }
+
   @Test func offersNothingWithoutBreaks() {
     #expect(AdSkip.breakAt(nil, positionMs: 10_000) == nil)
     #expect(AdSkip.breakAt([], positionMs: 10_000) == nil)
