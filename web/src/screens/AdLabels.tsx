@@ -5,6 +5,7 @@ import type { AdLabelEpisode, AdLabelEpisodes, AdLabelShows, Transcript } from "
 import { Artwork } from "../components/Artwork";
 import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toast";
+import { adSkipTarget } from "../lib/adBreaks";
 import { addBreak, blocksOf, breakAt, moveEdge, pointAtMs, pointAtToken, sameSpans, tokenAt, tokensOf, type Block, type Point, type Span, type Token } from "../lib/adLabels";
 import { useDesktop } from "../lib/layout";
 import { back, navigate, onLinkClick } from "../lib/router";
@@ -246,9 +247,11 @@ function Review({ ep, transcript }: { ep: AdLabelEpisode; transcript: Transcript
     } else el.pause();
   };
   const trySkip = (b: Span) => {
-    trial.current = { skip_at: b.start_ms, to: b.end_ms, stop_at: Math.min(duration, b.end_ms + TRIAL_TAIL_MS) };
+    // Lands where the player's own skip does: a few seconds before the break's end.
+    const to = adSkipTarget(b);
+    trial.current = { skip_at: b.start_ms, to, stop_at: Math.min(duration, b.end_ms + TRIAL_TAIL_MS) };
     // A break that opens the recording has nothing before it: start on the landing point.
-    playFrom(b.start_ms <= 0 ? b.end_ms : Math.max(0, b.start_ms - TRIAL_LEAD_MS));
+    playFrom(b.start_ms <= 0 ? to : Math.max(0, b.start_ms - TRIAL_LEAD_MS));
   };
   const cycleSpeed = () => {
     const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;

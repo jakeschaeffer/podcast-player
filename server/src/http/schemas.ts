@@ -125,7 +125,7 @@ export const EpisodeDetailSchema = Type.Composite([
       confidence: Type.Union([Type.Literal("high"), Type.Literal("medium")], { description: "high when two signals agree or the owner marked the break, medium when one does" }),
       sources: Type.Array(AdSource),
       cue: Nullable(Type.String({ description: "The sponsor phrase heard in the break, normalized" })),
-    }), { description: "Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that" }),
+    }), { description: "Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that" }),
   }),
 ]);
 export const PageQuery = Type.Object({ after: Type.Optional(Type.String()), limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })) });

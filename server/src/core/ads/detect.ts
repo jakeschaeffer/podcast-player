@@ -13,8 +13,9 @@
  * earliest signal and ends where the most exact one does: a read that ended on a hand-back line, sting or the
  * recording's end, then the chapter, then a read that ended on a pause.
  *
- * Words are not stored: a break is milliseconds on the asset, and skipping it seeks to `end_ms`, which sits just
- * before the first word after the break.
+ * Words are not stored: a break is milliseconds on the asset, and `end_ms` sits just before the first word after the
+ * break. A player's skip lands a few seconds before `end_ms` (web/src/lib/adBreaks.ts, PlayerKit's AdSkip), so the
+ * listener hears the show come back.
  */
 import { alignTokens } from "../transcript/align.js";
 import { normalizeToken } from "../transcript/tokens.js";
@@ -28,7 +29,7 @@ export type AdSource = "publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owne
 
 export type AdBreak = {
   start_ms: number;
-  /** Where "Skip ad" lands: just before the first word after the break. */
+  /** Just before the first word after the break; "Skip ad" lands a few seconds before it. */
   end_ms: number;
   /** `high` when two signals agree or the owner marked it; `medium` when one does. */
   confidence: "high" | "medium";

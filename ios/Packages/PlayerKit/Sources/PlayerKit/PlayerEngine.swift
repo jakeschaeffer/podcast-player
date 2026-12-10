@@ -441,7 +441,7 @@ public final class PlayerEngine {
   private func skipOnItsOwn(_ b: AdBreak) {
     AudioSessionController.log.notice(
       "Skipped the ad break \(b.startMs)–\(b.endMs) ms on its own (\(b.confidence, privacy: .public))")
-    seek(to: b.endMs, byListener: false)
+    seek(to: AdSkip.target(b), byListener: false)
     skippedAd = b
     onAdSkipped?(b)
     Task { [weak self] in

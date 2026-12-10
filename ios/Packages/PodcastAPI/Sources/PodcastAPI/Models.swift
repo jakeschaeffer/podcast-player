@@ -285,8 +285,9 @@ public struct EpisodeSummary: Codable, Sendable, Hashable {
   public let promptVersion: String?
 }
 
-/// A suspected ad break, in milliseconds on the episode's asset. The player offers "Skip ad" while one plays and seeks
-/// to `endMs`; with the owner's "Auto-skip ads" on it seeks there by itself as playback reaches one (PlayerKit's AdSkip).
+/// An ad break, in milliseconds on the episode's asset. The player offers "Skip ad" while one plays and seeks to a few
+/// seconds before `endMs`; with the owner's "Auto-skip ads" on it seeks there by itself as playback reaches one
+/// (PlayerKit's AdSkip).
 public struct AdBreak: Codable, Sendable, Hashable {
   public let startMs: Int
   public let endMs: Int
