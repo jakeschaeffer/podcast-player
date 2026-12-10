@@ -134,10 +134,17 @@ pnpm transcribe path/to/episode.mp3 --language eng        # one file through Scr
 pnpm transcribe --from-raw evals/transcription/fixtures/x.elevenlabs.json   # re-normalize a saved response, no API call
 pnpm drain                                                 # run every queued job to completion and exit
 pnpm ads --feed Stratechery --limit 10                     # the ad breaks found in recent episodes, with their words; reads the database only
+pnpm sessions --days 14                                    # listening sessions: when each started and ended, device, episode, from where to where; reads the database only
 pnpm gmail:auth                                            # optional email source: print the one-time consent URL; then --redirect "<landing url>" stores the refresh token
 pnpm gmail:check --query "from:stratechery.com newer_than:14d"   # optional email source: confirm read access and inspect the emails
 pnpm email:sync                                            # optional email source: fetch, match, and queue alignment by hand
 ```
+
+### Listening sessions
+
+Every playback report is kept in `playback_event` (`playback_state` holds only the latest per device and recording), whether the seq guard took it or not. `core/playback/sessions.ts` reads them as sessions: one opens on a report that says playing and closes on the pause, the end, or when the reports stop; an offline stretch that arrives as two reports far apart is one session when the position moved on with the clock. `pnpm sessions` prints them by day and marks a session on an episode that had already been finished ("again"); `GET /v1/playback/sessions?days=N` returns the same. The journal gets a line when an episode becomes finished or unfinished, and when a report is ignored for its seq.
+
+A report is ignored when its seq is not above the stored one, unless it was observed later (`observed_at`): a device whose counter started over while its token stayed (a reinstall) is still heard. Clients start the counter at the clock's milliseconds for the same reason.
 
 ### Ad breaks
 

@@ -5,13 +5,16 @@ import { readJson, writeJson } from "../lib/storage";
 /**
  * Playback reports: PUT /v1/playback/{asset_id} with a per-device `seq` that only ever grows.
  * Reports that cannot be sent wait in localStorage (latest per asset) and replay in seq order,
- * so a stale report can never overwrite a newer one and an offline stretch loses nothing.
+ * so a stale report can never overwrite a newer one and an offline stretch loses nothing. Each carries
+ * `observed_at`, when the position was true, so a report sent late is not taken for a newer one than another
+ * device's. The count starts at the clock's milliseconds: a browser whose storage was cleared keeps its device
+ * (the cookie) and must not start below where it was, or the server would ignore it.
  */
 const SEQ_KEY = "pp.playback.seq";
 const OUTBOX_KEY = "pp.playback.outbox";
 
 type Entry = { asset_id: string; body: PlaybackBody; at: number };
-let seq = readJson<number>(SEQ_KEY, 0);
+let seq = readJson<number | null>(SEQ_KEY, null) ?? Date.now();
 let outbox = readJson<Record<string, Entry>>(OUTBOX_KEY, {});
 let flushing = false;
 let dirty = false;
@@ -22,8 +25,9 @@ function nextSeq(): number {
   return seq;
 }
 
-export function reportPlayback(assetId: string, state: Omit<PlaybackBody, "seq">, opts: { keepalive?: boolean } = {}): void {
-  outbox[assetId] = { asset_id: assetId, body: { ...state, seq: nextSeq() }, at: Date.now() };
+export function reportPlayback(assetId: string, state: Omit<PlaybackBody, "seq" | "observed_at">, opts: { keepalive?: boolean } = {}): void {
+  const at = Date.now();
+  outbox[assetId] = { asset_id: assetId, body: { ...state, seq: nextSeq(), observed_at: at }, at };
   writeJson(OUTBOX_KEY, outbox);
   void flushPlayback(opts);
 }

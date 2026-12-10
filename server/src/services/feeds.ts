@@ -173,6 +173,7 @@ export async function deleteFeed(ctx: AppContext, id: string): Promise<void> {
   ctx.db.transaction(() => {
     ctx.db.prepare("UPDATE feed SET text_for_feed_id = NULL WHERE text_for_feed_id = ?").run(id);
     ctx.db.prepare("DELETE FROM playback_state WHERE audio_asset_id IN (SELECT a.id FROM audio_asset a JOIN episode e ON e.id = a.episode_id WHERE e.feed_id = ?)").run(id);
+    for (const table of ["playback_event", "ad_label", "ad_detection"]) ctx.db.prepare(`DELETE FROM ${table} WHERE audio_asset_id IN (SELECT a.id FROM audio_asset a JOIN episode e ON e.id = a.episode_id WHERE e.feed_id = ?)`).run(id);
     ctx.db.prepare("UPDATE audio_asset SET transcript_id = NULL, summary_id = NULL WHERE episode_id IN (SELECT id FROM episode WHERE feed_id = ?)").run(id);
     ctx.db.prepare("DELETE FROM episode_summary WHERE transcript_id IN (SELECT t.id FROM transcript t JOIN audio_asset a ON a.id = t.audio_asset_id JOIN episode e ON e.id = a.episode_id WHERE e.feed_id = ?)").run(id);
     ctx.db.prepare("DELETE FROM transcript_segment WHERE transcript_id IN (SELECT t.id FROM transcript t JOIN audio_asset a ON a.id = t.audio_asset_id JOIN episode e ON e.id = a.episode_id WHERE e.feed_id = ?)").run(id);

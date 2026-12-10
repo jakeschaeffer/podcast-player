@@ -40,8 +40,8 @@ extension Store {
     return changes > 0
   }
 
-  /// Record this phone's playback state. A `seq` not greater than the stored one is ignored, so offline replays
-  /// and reordered requests cannot move it backwards. Returns the server's ack: whether it was taken, and the state
+  /// Record this phone's playback state. A `seq` not greater than the stored one is ignored unless the report was
+  /// observed later, so offline replays and reordered requests cannot move it backwards. Returns the server's ack: whether it was taken, and the state
   /// that now stands.
   ///
   /// The phone differs in two ways. The position is not capped at the recording's length: the server caps it at
@@ -56,10 +56,15 @@ extension Store {
     let asset = try assetRow(assetId)
     let position = max(0, Int(report.positionMs.rounded()))
     let existing = try db.get("SELECT * FROM playback_state WHERE device_id = ? AND audio_asset_id = ?", [deviceId, assetId])
-    if let existing, report.seq <= existing.int("seq") ?? 0 { return Self.ack(accepted: false, existing) }
     let now = now()
     // A device clock running fast must not make its reports win every comparison.
     let observedAt = report.observedAt.map { min(Int($0.rounded()), now) }
+    // As on the server: a seq that went back (a counter lost while the device stayed the same) is still taken
+    // when the report was observed later than the one that stands.
+    if let existing, report.seq <= existing.int("seq") ?? 0 {
+      let stands = existing.int("observed_at") ?? existing.int("updated_at") ?? 0
+      guard let observedAt, observedAt > stands else { return Self.ack(accepted: false, existing) }
+    }
     try db.run(
       """
       INSERT INTO playback_state (device_id, audio_asset_id, position_ms, speed, playing, finished, seq, updated_at, observed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)

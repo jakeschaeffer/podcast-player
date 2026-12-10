@@ -1,5 +1,6 @@
 import type { AppContext } from "../app/context.js";
 import { notFound } from "../app/errors.js";
+import { sessionsOf, type ListeningSession } from "../core/playback/sessions.js";
 import type { AudioAssetRow, PlaybackStateRow } from "../db/rows.js";
 import { PRIORITY } from "../jobs/queue.js";
 import { scheduleVideoPrune } from "./video.js";
@@ -34,19 +35,36 @@ export function carryPlace(ctx: AppContext, fromAssetId: string, toAssetId: stri
 }
 
 /**
- * Record a device's playback state. A `seq` not greater than the stored one is ignored, so offline replays
- * and reordered requests cannot move a device backwards. Starting playback on an untranscribed asset
- * raises transcription to play priority, and on a transcribed one without a summary, its summary.
+ * Record a device's playback state. A report is ignored when its `seq` is not greater than the stored one, unless it
+ * was observed later: offline replays and reordered requests cannot move a device backwards, and a device whose
+ * counter started over (a reinstall keeps its token and loses the counter) is still heard. Before that rule, such a
+ * phone's reports for every episode it had played before were dropped, "finished" included, and the episode stayed
+ * in Up next. Every report is also kept in `playback_event`, ignored or not, for the listening sessions
+ * (`listSessions`). Starting playback on an untranscribed asset raises transcription to play priority, and on a
+ * transcribed one without a summary, its summary.
  */
 export function reportPlayback(ctx: AppContext, deviceId: string, assetId: string, report: PlaybackReport): { accepted: boolean; state: PlaybackStateRow } {
   const asset = ctx.db.prepare("SELECT * FROM audio_asset WHERE id = ?").get(assetId) as AudioAssetRow | undefined;
   if (!asset) throw notFound("audio asset");
   const position = Math.max(0, Math.min(asset.duration_ms, Math.round(report.position_ms)));
   const existing = ctx.db.prepare("SELECT * FROM playback_state WHERE device_id = ? AND audio_asset_id = ?").get(deviceId, assetId) as PlaybackStateRow | undefined;
-  if (existing && report.seq <= existing.seq) return { accepted: false, state: existing };
   const now = ctx.now();
   // A device clock running fast must not make its reports win every cross-device comparison.
   const observedAt = report.observed_at !== undefined ? Math.min(Math.round(report.observed_at), now) : null;
+  const observedLater = existing !== undefined && observedAt !== null && observedAt > (existing.observed_at ?? existing.updated_at);
+  const accepted = !existing || report.seq > existing.seq || observedLater;
+  ctx.db
+    .prepare("INSERT OR IGNORE INTO playback_event (device_id, audio_asset_id, seq, position_ms, speed, playing, finished, observed_at, received_at, accepted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(deviceId, assetId, report.seq, position, report.speed, report.playing ? 1 : 0, report.finished ? 1 : 0, observedAt, now, accepted ? 1 : 0);
+  if (!accepted) {
+    // Worth a line only when it would have changed something: a replay of the report that stands is routine.
+    if (report.seq < existing!.seq) ctx.log("playback report ignored", { device_id: deviceId, asset_id: assetId, seq: report.seq, stored_seq: existing!.seq, position_ms: position, finished: report.finished });
+    return { accepted: false, state: existing! };
+  }
+  if (existing && report.seq <= existing.seq) ctx.log("playback seq went back; taken by its time", { device_id: deviceId, asset_id: assetId, seq: report.seq, stored_seq: existing.seq });
+  if (report.finished !== (existing?.finished === 1) && (existing || report.finished)) {
+    ctx.log(report.finished ? "playback finished" : "playback unfinished", { device_id: deviceId, asset_id: assetId, position_ms: position, duration_ms: asset.duration_ms, seq: report.seq });
+  }
   ctx.db
     .prepare(
       `INSERT INTO playback_state (device_id, audio_asset_id, position_ms, speed, playing, finished, seq, updated_at, observed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -96,4 +114,47 @@ export function resumeFor(ctx: AppContext, assetId: string): Resume | null {
     .get(assetId) as (PlaybackStateRow & { device_name: string; at: number }) | undefined;
   if (!row) return null;
   return { position_ms: row.position_ms, speed: row.speed, finished: row.finished === 1, device_name: row.device_name, updated_at: row.at };
+}
+
+export type SessionRow = ListeningSession & {
+  episode_id: string; episode_title: string; show_title: string | null; duration_ms: number;
+  device_id: string; device_name: string; platform: string;
+  /** The episode had already been finished (on any device) before this session started: a repeat. */
+  after_finished: boolean;
+};
+
+/**
+ * Listening sessions since `sinceMs`, newest first, read from every report the devices sent (`playback_event`):
+ * which episode, on which device, from when to when and from where to where. Reports the seq guard ignored count
+ * too; they still say where the device was.
+ */
+export function listSessions(ctx: AppContext, sinceMs: number): SessionRow[] {
+  type Row = { device_id: string; audio_asset_id: string; at: number; position_ms: number; speed: number; playing: number; finished: number };
+  const rows = ctx.db
+    .prepare(
+      `SELECT device_id, audio_asset_id, COALESCE(observed_at, received_at) AS at, position_ms, speed, playing, finished
+       FROM playback_event WHERE COALESCE(observed_at, received_at) >= ? ORDER BY device_id, audio_asset_id, at, seq`,
+    )
+    .all(sinceMs) as Row[];
+  const about = ctx.db.prepare(
+    `SELECT e.id AS episode_id, e.title AS episode_title, f.title AS show_title, a.duration_ms,
+            (SELECT MIN(COALESCE(p.observed_at, p.received_at)) FROM playback_event p JOIN audio_asset b ON b.id = p.audio_asset_id WHERE b.episode_id = e.id AND p.finished = 1) AS first_finished
+     FROM audio_asset a JOIN episode e ON e.id = a.episode_id JOIN feed f ON f.id = e.feed_id WHERE a.id = ?`,
+  );
+  const device = ctx.db.prepare("SELECT name AS device_name, platform FROM device WHERE id = ?");
+  const out: SessionRow[] = [];
+  for (let i = 0; i < rows.length; ) {
+    let j = i;
+    while (j < rows.length && rows[j]!.device_id === rows[i]!.device_id && rows[j]!.audio_asset_id === rows[i]!.audio_asset_id) j++;
+    const first = rows[i]!;
+    const sessions = sessionsOf(rows.slice(i, j).map((r) => ({ at: r.at, position_ms: r.position_ms, speed: r.speed, playing: r.playing === 1, finished: r.finished === 1 })));
+    i = j;
+    if (sessions.length === 0) continue;
+    const ep = about.get(first.audio_asset_id) as { episode_id: string; episode_title: string; show_title: string | null; duration_ms: number; first_finished: number | null };
+    const dev = device.get(first.device_id) as { device_name: string; platform: string };
+    for (const s of sessions) {
+      out.push({ ...s, episode_id: ep.episode_id, episode_title: ep.episode_title, show_title: ep.show_title, duration_ms: ep.duration_ms, device_id: first.device_id, ...dev, after_finished: ep.first_finished !== null && ep.first_finished < s.started_at });
+    }
+  }
+  return out.sort((a, b) => b.started_at - a.started_at);
 }

@@ -81,6 +81,10 @@ export class PlayerEngine {
   private pendingSeek: { ms: number; tries: number } | null = null;
   private openToken = 0;
   private loading = false;
+  /** The listener has played, sought or changed something since this episode was loaded. Until then there is nothing to
+   * report: an episode only opened (or restored after a reload) would otherwise re-send its old place as new, and so
+   * bring back an episode another device has finished since. */
+  private touched = false;
   private unlocked = false;
   private renewedUrl = false;
   private heard = new HeardTracker();
@@ -134,6 +138,7 @@ export class PlayerEngine {
     a.addEventListener("play", () => {
       if (this.loading || a !== this.media) return;
       this.set({ playing: true, finished: false, error: null });
+      this.touched = true;
       this.startReporting();
       this.report();
     });
@@ -353,6 +358,7 @@ export class PlayerEngine {
     }
     this.stopReporting();
     this.loading = true; // events from the old source are ignored until the next attach completes
+    this.touched = false;
   }
 
   // ----- transport -----
@@ -382,6 +388,7 @@ export class PlayerEngine {
     this.pendingSeek = { ms: to, tries: 0 };
     this.media.currentTime = to / 1000;
     this.set({ positionMs: to, heardFromMs: this.heard.heardFrom(to), finished: false });
+    this.touched = true;
     this.report();
     this.syncPositionState();
   }
@@ -392,6 +399,7 @@ export class PlayerEngine {
     this.media.playbackRate = speed;
     writeJson(SPEED_KEY, speed);
     this.set({ speed });
+    this.touched = true;
     this.report();
   }
   cycleSpeed(): void {
@@ -401,6 +409,7 @@ export class PlayerEngine {
   markFinished(): void {
     this.media.pause();
     this.set({ finished: true });
+    this.touched = true;
     this.report();
   }
 
@@ -414,7 +423,10 @@ export class PlayerEngine {
   // ----- reporting -----
   private report(opts: { keepalive?: boolean } = {}) {
     const s = this.state;
-    if (!s.assetId || s.status !== "ready" || this.loading) return;
+    if (!s.assetId || s.status !== "ready" || this.loading || !this.touched) return;
+    // Once a stopped player has said where it stands, it has no more to say until the listener does something:
+    // hiding the tab or leaving the episode a day later must not re-send the same place as if it were new.
+    if (!s.playing) this.touched = false;
     if (s.episode) writeJson(LAST_KEY, { episodeId: s.episode.id, assetId: s.assetId, positionMs: s.positionMs, at: Date.now(), finished: s.finished } satisfies LastPlayed);
     reportPlayback(s.assetId, { position_ms: s.positionMs, speed: s.speed, playing: s.playing, finished: s.finished }, opts);
   }

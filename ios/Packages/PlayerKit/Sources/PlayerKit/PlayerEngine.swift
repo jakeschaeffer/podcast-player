@@ -274,10 +274,11 @@ public final class PlayerEngine {
       return
     }
     guard let id = episode?.id, status == .ready, let fresh = try? await api.episode(id), episode?.id == id else { return }
-    let (at, wasPlaying) = (positionMs, playing)
+    let (at, wasPlaying, wasFinished) = (positionMs, playing, finished)
     detach()
     attach(fresh, autoplay: false)
-    seek(to: at, byListener: false)
+    // An episode played to its end stays finished through a reload: back at the same spot is not a new listen.
+    seek(to: at, byListener: false, keepingFinished: wasFinished)
     if wasPlaying { play() }
   }
 
@@ -329,7 +330,7 @@ public final class PlayerEngine {
   /// A listener's seek (a scrub, a skip, a tap on the words or a chapter, Undo skip) plays any ad break it lands in,
   /// whatever the setting, and ends Undo skip. The engine's own (an ad skipped by itself, a reload back to the same
   /// spot) leave both as they were.
-  private func seek(to ms: Int, byListener: Bool) {
+  private func seek(to ms: Int, byListener: Bool, keepingFinished: Bool = false) {
     guard status == .ready else { return }
     let to = max(0, min(ms, durationMs > 0 ? durationMs : ms))
     if byListener {
@@ -339,7 +340,7 @@ public final class PlayerEngine {
     heard.jump(fromMs: positionMs, toMs: to)
     positionMs = to
     heardFromMs = heard.heardFrom(to)
-    finished = false
+    finished = keepingFinished
     seekPlayer(to: to)
     report(force: true)
     NowPlaying.update(for: self)

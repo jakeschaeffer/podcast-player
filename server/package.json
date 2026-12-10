@@ -22,6 +22,7 @@
     "gmail:check": "node --env-file-if-exists=../.env.local --env-file-if-exists=../.env.server.local --import tsx src/cli/gmail-check.ts",
     "email:sync": "node --env-file-if-exists=../.env.local --env-file-if-exists=../.env.server.local --import tsx src/cli/email-sync.ts",
     "eval:text:compare": "node --env-file-if-exists=../.env.local --env-file-if-exists=../.env.server.local --import tsx src/evals/transcription/compare.ts",
+    "sessions": "node --env-file-if-exists=../.env.local --env-file-if-exists=../.env.server.local --import tsx src/cli/sessions.ts",
     "ads": "node --env-file-if-exists=../.env.local --env-file-if-exists=../.env.server.local --import tsx src/cli/ads.ts",
     "text:policy": "node --env-file-if-exists=../.env.local --env-file-if-exists=../.env.server.local --import tsx src/cli/text-policy.ts",
     "eval:titles:build": "node --env-file-if-exists=../.env.local --env-file-if-exists=../.env.server.local --import tsx src/evals/snip-titles/build-cases.ts",

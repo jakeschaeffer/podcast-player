@@ -39,9 +39,25 @@ struct PlaybackReporterTests {
 
     let got = await server.received
     #expect(got.map(\.0) == ["B", "A"])
-    #expect(got.map(\.1.seq) == [2, 3])
+    // Seq order, counting on from where the file left off.
+    #expect(got.count == 2 && got[1].1.seq == got[0].1.seq + 1)
     #expect(got.last?.1.positionMs == 2_000)
     #expect(await relaunched.pendingCount == 0)
+  }
+
+  @Test func aLostFileNeverStartsTheCountBelowWhereItWas() async {
+    let server = FakeServer()
+    let installed = Date(timeIntervalSince1970: 1_800_000_000)
+    let first = PlaybackReporter(file: tempFile(), now: installed) { try await server.handle($0, $1) }
+    for ms in [1_000, 2_000, 3_000] {
+      await first.report(assetID: "A", positionMs: ms, speed: 1, playing: true, finished: false)
+    }
+    // Reinstalled a minute later: a new file, the same device as far as the server knows.
+    let second = PlaybackReporter(file: tempFile(), now: installed.addingTimeInterval(60)) { try await server.handle($0, $1) }
+    await second.report(assetID: "A", positionMs: 4_000, speed: 1, playing: false, finished: true)
+
+    let seqs = await server.received.map(\.1.seq)
+    #expect(seqs == seqs.sorted() && Set(seqs).count == 4)
   }
 
   @Test func retryPolicyMatchesTheWebOutbox() {

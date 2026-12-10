@@ -39,9 +39,11 @@ struct RestartTests {
     #expect(detail?.resume?.positionMs == 95_000)
     #expect(phone.http.requests.isEmpty)
 
-    // The stored seq still guards the place, and the stored validators still go out with a refresh.
+    // The stored seq still guards the place against an older report replayed (one observed later would be taken,
+    // whatever its seq), and the stored validators still go out with a refresh.
     let stale = try await phone.api.reportPlayback(
-      assetID: episodes[0].assetId!, PlaybackReport(positionMs: 10_000, speed: 1, playing: true, finished: false, seq: 7, observedAt: clock.ms))
+      assetID: episodes[0].assetId!,
+      PlaybackReport(positionMs: 10_000, speed: 1, playing: true, finished: false, seq: 7, observedAt: clock.ms - 7_200_000))
     #expect(!stale.accepted && stale.positionMs == 95_000)
     phone.http.serve(Tidewater.url, status: 304)
     try await phone.api.refreshFeed(feeds[0].id)

@@ -20195,7 +20195,7 @@
     },
     "/v1/playback/{asset_id}": {
       "put": {
-        "summary": "Report this device's position for a recording; a stale seq is ignored",
+        "summary": "Report this device's position for a recording; a seq not above the stored one is ignored unless the report was observed later",
         "tags": [
           "playback"
         ],
@@ -20235,7 +20235,7 @@
                   },
                   "observed_at": {
                     "minimum": 0,
-                    "description": "Unix ms on the device's clock when this position was observed; orders replays from an offline queue. Capped at receipt time",
+                    "description": "Unix ms on the device's clock when this position was observed; orders replays from an offline queue, and lets a report through whose seq went back (a counter lost in a reinstall). Capped at receipt time. Send it always",
                     "type": "integer"
                   }
                 }
@@ -20292,6 +20292,135 @@
                     },
                     "updated_at": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/playback/sessions": {
+      "get": {
+        "summary": "Listening sessions of the last `days` (14 by default), newest first: episode, device, when each started and ended, and from where to where",
+        "tags": [
+          "playback"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 365,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sessions"
+                  ],
+                  "properties": {
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "episode_id",
+                          "episode_title",
+                          "show_title",
+                          "duration_ms",
+                          "device_id",
+                          "device_name",
+                          "platform",
+                          "started_at",
+                          "ended_at",
+                          "from_ms",
+                          "to_ms",
+                          "listened_ms",
+                          "finished",
+                          "reports",
+                          "after_finished"
+                        ],
+                        "properties": {
+                          "episode_id": {
+                            "minLength": 26,
+                            "maxLength": 26,
+                            "description": "ULID",
+                            "type": "string"
+                          },
+                          "episode_title": {
+                            "type": "string"
+                          },
+                          "show_title": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "duration_ms": {
+                            "minimum": 0,
+                            "description": "milliseconds",
+                            "type": "integer"
+                          },
+                          "device_id": {
+                            "minLength": 26,
+                            "maxLength": 26,
+                            "description": "ULID",
+                            "type": "string"
+                          },
+                          "device_name": {
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string"
+                          },
+                          "started_at": {
+                            "description": "Unix ms",
+                            "type": "integer"
+                          },
+                          "ended_at": {
+                            "type": "integer"
+                          },
+                          "from_ms": {
+                            "minimum": 0,
+                            "description": "milliseconds",
+                            "type": "integer"
+                          },
+                          "to_ms": {
+                            "minimum": 0,
+                            "description": "milliseconds",
+                            "type": "integer"
+                          },
+                          "listened_ms": {
+                            "description": "Time spent playing, by the clock",
+                            "type": "integer"
+                          },
+                          "finished": {
+                            "type": "boolean"
+                          },
+                          "reports": {
+                            "type": "integer"
+                          },
+                          "after_finished": {
+                            "description": "The episode had already been finished before this session started",
+                            "type": "boolean"
+                          }
+                        }
+                      }
                     }
                   }
                 }
