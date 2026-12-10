@@ -1206,7 +1206,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -1345,7 +1345,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -1603,7 +1603,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -1746,7 +1746,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -1998,7 +1998,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -2145,7 +2145,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -2629,7 +2629,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -2955,7 +2955,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -3152,7 +3152,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -3301,7 +3301,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
@@ -3855,7 +3855,7 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; while one plays offer a skip that lands about three seconds before end_ms (end_ms is just before the show's next word, and the listener should hear it come back). A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;

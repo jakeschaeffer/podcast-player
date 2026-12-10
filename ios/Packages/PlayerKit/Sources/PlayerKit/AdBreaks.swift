@@ -3,16 +3,24 @@ import Foundation
 import PodcastAPI
 
 public enum AdSkip {
-  /// No skip is offered in a break's last moments: by the time the button could be pressed, the ad is over.
+  /// A skip lands this long before the break's end, which sits just before the first word after it: the listener
+  /// hears the last moments of the ad and then the show's first word, and so knows nothing of the show was skipped.
+  public static let leadInMs = 3_000
+  /// No skip is offered in the last moments before the point a skip lands: by the time the button could be pressed,
+  /// playback is there.
   public static let tailMs = 1_500
   /// How long "Undo skip" stays after a break was skipped on its own.
   public static let undoSeconds = 10
   /// The setting (UserDefaults, a Bool): skip each ad break as playback reaches it. Off by default.
   public static let automaticKey = "player.autoSkipAds"
 
-  /// The suspected ad break playing at `positionMs`, if any: the one "Skip ad" would leave.
+  /// Where skipping a break lands: `leadInMs` before its end, never before its start.
+  public static func target(_ b: AdBreak) -> Int { max(b.startMs, b.endMs - leadInMs) }
+
+  /// The suspected ad break playing at `positionMs`, if any: the one "Skip ad" would leave. Past the point a skip
+  /// lands (less the tail) there is nothing left to skip, so a skip never offers the same break again.
   public static func breakAt(_ breaks: [AdBreak]?, positionMs: Int) -> AdBreak? {
-    breaks?.first { positionMs >= $0.startMs && positionMs < $0.endMs - tailMs }
+    breaks?.first { positionMs >= $0.startMs && positionMs < target($0) - tailMs }
   }
 
   /// With ads skipped automatically, the break to leave now: the one playing, unless the listener went into it
@@ -36,9 +44,9 @@ extension PlayerEngine {
   /// The owner's setting: each ad break is skipped as playback reaches it, with a sound (`onAdSkipped`).
   public var skipsAdsAutomatically: Bool { UserDefaults.standard.bool(forKey: AdSkip.automaticKey) }
 
-  /// Seek past the ad break playing now (the Skip ad button).
+  /// Leave the ad break playing now (the Skip ad button), landing just before its end (`AdSkip.target`).
   public func skipAd() {
-    if let b = currentAdBreak { seek(to: b.endMs) }
+    if let b = currentAdBreak { seek(to: AdSkip.target(b)) }
   }
 
   /// Go back to the start of the break just skipped on its own; it then plays, as one the listener chose.

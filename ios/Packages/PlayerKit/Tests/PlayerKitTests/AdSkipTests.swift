@@ -7,10 +7,19 @@ import Testing
 struct AdSkipTests {
   let breaks = [AdBreak(startMs: 0, endMs: 30_000), AdBreak(startMs: 600_000, endMs: 660_000)]
 
-  @Test func offersASkipFromABreaksFirstMomentUntilJustBeforeItEnds() {
+  @Test func landsASkipAFewSecondsBeforeTheBreaksEndNeverBeforeItsStart() {
+    #expect(AdSkip.target(breaks[1]) == 660_000 - AdSkip.leadInMs)
+    #expect(AdSkip.target(AdBreak(startMs: 10_000, endMs: 11_000)) == 10_000)
+  }
+
+  @Test func offersASkipFromABreaksFirstMomentUntilJustBeforeThePointASkipLands() {
+    let lands = 30_000 - AdSkip.leadInMs
     #expect(AdSkip.breakAt(breaks, positionMs: 0) == breaks[0])
-    #expect(AdSkip.breakAt(breaks, positionMs: 30_000 - AdSkip.tailMs - 1) == breaks[0])
-    #expect(AdSkip.breakAt(breaks, positionMs: 30_000 - AdSkip.tailMs) == nil)
+    #expect(AdSkip.breakAt(breaks, positionMs: lands - AdSkip.tailMs - 1) == breaks[0])
+    #expect(AdSkip.breakAt(breaks, positionMs: lands - AdSkip.tailMs) == nil)
+    // Where a skip lands, nothing is offered again, and the automatic skip does not fire a second time.
+    #expect(AdSkip.breakAt(breaks, positionMs: lands) == nil)
+    #expect(AdSkip.automatic(breaks, positionMs: AdSkip.target(breaks[1]), playing: true, chosen: nil, skipped: nil) == nil)
     #expect(AdSkip.breakAt(breaks, positionMs: 599_999) == nil)
     #expect(AdSkip.breakAt(breaks, positionMs: 630_000) == breaks[1])
     #expect(AdSkip.breakAt(breaks, positionMs: 660_000) == nil)
