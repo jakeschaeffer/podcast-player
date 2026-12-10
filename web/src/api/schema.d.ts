@@ -4338,7 +4338,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Report this device's position for a recording; a stale seq is ignored */
+        /** Report this device's position for a recording; a seq not above the stored one is ignored unless the report was observed later */
         put: {
             parameters: {
                 query?: never;
@@ -4357,7 +4357,7 @@ export interface paths {
                         playing: boolean;
                         finished: boolean;
                         seq: number;
-                        /** @description Unix ms on the device's clock when this position was observed; orders replays from an offline queue. Capped at receipt time */
+                        /** @description Unix ms on the device's clock when this position was observed; orders replays from an offline queue, and lets a report through whose seq went back (a counter lost in a reinstall). Capped at receipt time. Send it always */
                         observed_at?: number;
                     };
                 };
@@ -4383,6 +4383,70 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/playback/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listening sessions of the last `days` (14 by default), newest first: episode, device, when each started and ended, and from where to where */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: {
+                                /** @description ULID */
+                                episode_id: string;
+                                episode_title: string;
+                                show_title: string | null;
+                                /** @description milliseconds */
+                                duration_ms: number;
+                                /** @description ULID */
+                                device_id: string;
+                                device_name: string;
+                                platform: string;
+                                /** @description Unix ms */
+                                started_at: number;
+                                ended_at: number;
+                                /** @description milliseconds */
+                                from_ms: number;
+                                /** @description milliseconds */
+                                to_ms: number;
+                                /** @description Time spent playing, by the clock */
+                                listened_ms: number;
+                                finished: boolean;
+                                reports: number;
+                                /** @description The episode had already been finished before this session started */
+                                after_finished: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;

@@ -621,8 +621,16 @@ final class AppModel {
     let downloads = DownloadStore(root: URL.applicationSupportDirectory.appending(path: "downloads/\(server.host() ?? "server")"), api: api)
     engine.downloads = downloads
     engine.pendingReport = { id in await reporter.pending(assetID: id) }
+    // One at a time, in the order the engine made them, each stamped when it was made. A task per report gave no
+    // order: a pause made a moment before the end could reach the reporter after "finished" and undo it.
+    let (reports, queue) = AsyncStream.makeStream(of: (ULID, Int, Double, Bool, Bool, Date).self)
+    Task {
+      for await (id, position, speed, playing, finished, at) in reports {
+        await reporter.report(assetID: id, positionMs: position, speed: speed, playing: playing, finished: finished, at: at)
+      }
+    }
     engine.onReport = { id, position, speed, playing, finished in
-      Task { await reporter.report(assetID: id, positionMs: position, speed: speed, playing: playing, finished: finished) }
+      queue.yield((id, position, speed, playing, finished, .now))
     }
     let snips = SnipOutbox(file: URL.applicationSupportDirectory.appending(path: "snip-outbox.json")) { body in
       try await api.createSnip(body)

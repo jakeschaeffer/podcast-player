@@ -37,7 +37,9 @@ export async function removeYouTubeShorts(ctx: AppContext): Promise<{ removed: n
     ctx.db.exec(`
       DELETE FROM job WHERE status != 'running' AND substr(key, instr(key, ':') + 1) IN (SELECT id FROM gone_episode UNION SELECT id FROM gone_asset UNION SELECT id FROM gone_transcript);
       DELETE FROM playback_state WHERE audio_asset_id IN (SELECT id FROM gone_asset);
+      DELETE FROM playback_event WHERE audio_asset_id IN (SELECT id FROM gone_asset);
       DELETE FROM ad_detection WHERE audio_asset_id IN (SELECT id FROM gone_asset);
+      DELETE FROM ad_label WHERE audio_asset_id IN (SELECT id FROM gone_asset);
       UPDATE audio_asset SET transcript_id = NULL, summary_id = NULL WHERE id IN (SELECT id FROM gone_asset);
       DELETE FROM episode_summary WHERE transcript_id IN (SELECT id FROM gone_transcript);
       DELETE FROM episode_map WHERE transcript_id IN (SELECT id FROM gone_transcript);

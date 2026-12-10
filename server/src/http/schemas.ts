@@ -147,7 +147,16 @@ export const TranscriptSchema = Type.Object({
 
 export const PlaybackBody = Type.Object({
   position_ms: Ms, speed: Type.Number({ minimum: 0.25, maximum: 4 }), playing: Type.Boolean(), finished: Type.Boolean(), seq: Type.Integer({ minimum: 0 }),
-  observed_at: Type.Optional(Type.Integer({ minimum: 0, description: "Unix ms on the device's clock when this position was observed; orders replays from an offline queue. Capped at receipt time" })),
+  observed_at: Type.Optional(Type.Integer({ minimum: 0, description: "Unix ms on the device's clock when this position was observed; orders replays from an offline queue, and lets a report through whose seq went back (a counter lost in a reinstall). Capped at receipt time. Send it always" })),
+});
+export const SessionsSchema = Type.Object({
+  sessions: Type.Array(Type.Object({
+    episode_id: Id, episode_title: Type.String(), show_title: Nullable(Type.String()), duration_ms: Ms,
+    device_id: Id, device_name: Type.String(), platform: Type.String(),
+    started_at: Type.Integer({ description: "Unix ms" }), ended_at: Type.Integer(), from_ms: Ms, to_ms: Ms,
+    listened_ms: Type.Integer({ description: "Time spent playing, by the clock" }), finished: Type.Boolean(), reports: Type.Integer(),
+    after_finished: Type.Boolean({ description: "The episode had already been finished before this session started" }),
+  })),
 });
 export const PlaybackResponse = Type.Object({ accepted: Type.Boolean(), position_ms: Ms, speed: Type.Number(), playing: Type.Boolean(), finished: Type.Boolean(), seq: Type.Integer(), updated_at: Type.Integer() });
 

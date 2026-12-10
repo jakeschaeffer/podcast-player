@@ -47,6 +47,19 @@ struct PlaybackTests {
     #expect(!resume.finished)
   }
 
+  @Test func hearsACountThatStartedOverByWhenItsReportsWereObserved() async throws {
+    let f = try await Fixture()
+    _ = try await f.put(seq: 5_346, 60_000)
+    // The counter was lost; the same phone plays on a minute later and finishes.
+    f.phone.clock.ms += 60_000
+    let later = try await f.put(seq: 1, 100_000, playing: false, finished: true)
+    #expect(later.accepted && later.finished && later.seq == 1)
+    // The same report again, and an older one arriving late, are still ignored.
+    #expect(try await !f.put(seq: 1, 100_000, playing: false, finished: true).accepted)
+    #expect(try await !f.put(seq: 1, 50_000, observedAt: f.phone.clock.ms - 30_000).accepted)
+    #expect(try await f.phone.api.episode(f.episodeId).resume?.finished == true)
+  }
+
   @Test func ordersResumeByWhenEachPositionWasObservedSoALateReplayDoesNotWin() async throws {
     let f = try await Fixture()
     let t0 = f.phone.clock.ms

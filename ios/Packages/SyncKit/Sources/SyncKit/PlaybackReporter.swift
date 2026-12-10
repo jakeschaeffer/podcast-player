@@ -5,6 +5,11 @@ import PodcastAPI
 /// web/src/player/reporter.ts. Reports that cannot be sent wait in a file (latest per asset) and replay in seq
 /// order, so a stale report never overwrites a newer one and an offline stretch loses nothing. Each carries
 /// `observed_at`, so the server orders a late replay by when it happened, not when it arrived.
+///
+/// The count starts at the clock's milliseconds, not at zero. The file can be lost while the device stays the same
+/// one (a reinstall keeps the token in the Keychain; a file that no longer decodes is dropped), and a count that
+/// started over sat below the one the server had kept for every episode played before: it ignored those reports,
+/// "finished" included, and the episodes stayed in Up next.
 public actor PlaybackReporter {
   struct Entry: Codable {
     let assetID: ULID
@@ -24,10 +29,12 @@ public actor PlaybackReporter {
   private var flushing = false
   private var dirty = false
 
-  public init(file: URL, send: @escaping Send) {
+  public init(file: URL, now: Date = .now, send: @escaping Send) {
     self.file = file
     self.send = send
-    self.state = (try? JSONDecoder().decode(State.self, from: Data(contentsOf: file))) ?? State()
+    self.state =
+      (try? JSONDecoder().decode(State.self, from: Data(contentsOf: file)))
+      ?? State(seq: Int(now.timeIntervalSince1970 * 1000))
   }
 
   public func report(assetID: ULID, positionMs: Int, speed: Double, playing: Bool, finished: Bool, at date: Date = .now) async {
