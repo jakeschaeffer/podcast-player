@@ -4,13 +4,14 @@ import type { AudioAssetRow } from "../db/rows.js";
 /**
  * Which transcript an asset should expose as current: the publisher-text one for episode kinds in
  * `textPreferredKinds` (Updates and Articles by default, where the text is verbatim and cleaner), the ASR one
- * otherwise (Interviews, where the published text is edited). Called whenever either kind of transcript lands.
+ * otherwise (Interviews, where the published text is edited). Of two publisher-text transcripts the woven one wins:
+ * it has the same text and the speech the text lacks. Called whenever any kind of transcript lands.
  */
 export function preferredTranscriptId(ctx: AppContext, assetId: string): string | null {
   const text = ctx.db
     .prepare(
       `SELECT t.id, x.kind FROM transcript t LEFT JOIN episode_text x ON x.id = t.text_id
-       WHERE t.audio_asset_id = ? AND t.source != 'asr' ORDER BY t.created_at DESC LIMIT 1`,
+       WHERE t.audio_asset_id = ? AND t.source != 'asr' ORDER BY (t.speech_id IS NOT NULL) DESC, t.created_at DESC LIMIT 1`,
     )
     .get(assetId) as { id: string; kind: string | null } | undefined;
   const asr = ctx.db.prepare("SELECT id FROM transcript WHERE audio_asset_id = ? AND source = 'asr' ORDER BY created_at DESC LIMIT 1").get(assetId) as { id: string } | undefined;

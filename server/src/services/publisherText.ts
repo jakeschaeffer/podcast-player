@@ -18,7 +18,7 @@ import { redact } from "../lib/safeFetch.js";
 import { fetchFeedDocument, type RefreshReport } from "./feeds.js";
 import { applyTextPolicyForAsset } from "./textPolicy.js";
 import { findEpisodeByTitle } from "./titleMatch.js";
-import { storeTranscript } from "./transcripts.js";
+import { queueWeave, storeTranscript } from "./transcripts.js";
 
 /** An article matches an episode published within this long of it; an unmatched item younger than this may still. */
 const TEXT_MATCH_WINDOW_MS = 4 * 86_400_000;
@@ -109,10 +109,10 @@ export async function alignTextJob(ctx: AppContext, job: Job<{ text_id: string }
   const episode = ctx.db.prepare("SELECT * FROM episode WHERE id = ?").get(row.episode_id) as EpisodeRow;
   const asset = episode.current_asset_id ? (ctx.db.prepare("SELECT * FROM audio_asset WHERE id = ?").get(episode.current_asset_id) as AudioAssetRow) : null;
   if (!asset) throw new DeferJob("episode has no stored audio yet");
-  const existing = ctx.db.prepare("SELECT id FROM transcript WHERE audio_asset_id = ? AND text_id = ?").get(asset.id, row.id);
+  const existing = ctx.db.prepare("SELECT id FROM transcript WHERE audio_asset_id = ? AND text_id = ? AND speech_id IS NULL").get(asset.id, row.id);
   if (existing) return;
   // One publisher-text alignment per recording is enough; a second source (email after rss, or the reverse) reuses it.
-  const other = ctx.db.prepare("SELECT id, source FROM transcript WHERE audio_asset_id = ? AND source != 'asr'").get(asset.id) as { id: string; source: string } | undefined;
+  const other = ctx.db.prepare("SELECT id, source FROM transcript WHERE audio_asset_id = ? AND source != 'asr' AND speech_id IS NULL").get(asset.id) as { id: string; source: string } | undefined;
   if (other) {
     // Same article from another source: reuse its section timings when the headings match.
     const otherText = ctx.db.prepare("SELECT t.sections FROM transcript x JOIN episode_text t ON t.id = x.text_id WHERE x.id = ?").get(other.id) as { sections: string } | undefined;
@@ -149,6 +149,13 @@ export async function alignTextJob(ctx: AppContext, job: Job<{ text_id: string }
     const waiting = ctx.db.prepare("SELECT r.id FROM snip_revision r JOIN snip s ON s.id = r.snip_id WHERE s.audio_asset_id = ? AND s.current_revision_id = r.id AND r.status = 'waiting'").pluck().all(asset.id) as string[];
     for (const revisionId of waiting) if (!ctx.queue.wake(`select_snip:${revisionId}`)) ctx.queue.enqueue("select_snip", `select_snip:${revisionId}`, { revision_id: revisionId }, { priority: PRIORITY.snip });
     ctx.queue.enqueue("summarize_episode", `summarize_episode:${asset.id}`, { asset_id: asset.id }, { priority: job.priority });
+  }
+  // Text that is shown in place of the speech also wants the speech: its timings, and the words the text lacks (ads,
+  // asides), come from it (services/wovenTranscript.ts). This bills a transcription where none was going to run.
+  if (ctx.config.textPreferredKinds.has(row.kind ?? "other")) {
+    const spoken = ctx.db.prepare("SELECT source FROM transcript WHERE audio_asset_id = ? AND source IN ('asr', 'captions') LIMIT 1").pluck().get(asset.id) as string | undefined;
+    if (!spoken) ctx.queue.enqueue("transcribe", `transcribe:${asset.id}`, { asset_id: asset.id }, { priority: job.priority });
+    else if (spoken === "asr") queueWeave(ctx, asset.id, job.priority);
   }
   const high = result.words.filter((w) => w.loss > 1).length;
   ctx.log("text aligned", { episode_id: episode.id, transcript_id: transcript.id, words: normalized.word_count, loss: Number(result.loss.toFixed(3)), high_loss_words: high, cost_cents: result.cost_cents, elapsed_ms: result.elapsed_ms, current });

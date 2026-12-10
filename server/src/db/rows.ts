@@ -45,6 +45,10 @@ export type TranscriptRow = {
   source: "asr" | "email" | "rss" | "captions"; text_id: string | null; loss: number | null; created_at: number;
   /** JSON from the speakers job (services/speakers.ts), or null until it has run. */
   speakers: string | null;
+  /** Set on a woven transcript (services/wovenTranscript.ts): the 'asr' transcript whose timings and extra words it has. */
+  speech_id: string | null;
+  /** On a woven transcript, the publisher text's sections as they fall in it (JSON); null otherwise. */
+  sections: string | null;
 };
 
 export type SegmentRow = { transcript_id: string; idx: number; start_ms: number; end_ms: number; speaker: string | null; first_word: number; text: string; words: string };

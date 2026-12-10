@@ -12,6 +12,7 @@ import { mapEpisodeJob } from "../services/episodeMaps.js";
 import { queueReadwiseSweep, syncReadwiseJob } from "../services/readwiseSync.js";
 import { summarizeEpisodeJob } from "../services/summaries.js";
 import { transcribeJob } from "../services/transcripts.js";
+import { weaveTranscriptJob } from "../services/wovenTranscript.js";
 import { DeferJob, NonRetryable } from "./errors.js";
 import type { Job, JobKind } from "./queue.js";
 import { fetchVideoJob, pruneVideoJob, pruneVideosToCap } from "../services/video.js";
@@ -38,6 +39,7 @@ export const handlers: Record<JobKind, Handler> = {
   identify_speakers: (ctx, job) => identifySpeakersJob(ctx, job as Job<{ transcript_id: string }>),
   sync_readwise: (ctx, job) => syncReadwiseJob(ctx, job as Job<{ snip_id: string }>),
   map_episode: (ctx, job) => mapEpisodeJob(ctx, job as Job<{ transcript_id: string; version: string }>),
+  weave_transcript: (ctx, job) => weaveTranscriptJob(ctx, job as Job<{ asset_id: string }>),
 };
 
 /**
@@ -73,6 +75,8 @@ export const CONCURRENCY: Record<JobKind, number> = {
   sync_readwise: 1,
   // A whole episode in one model call: one at a time, so maps never crowd out snip titles.
   map_episode: 1,
+  // Matching two transcripts of an hour holds tens of megabytes for a moment; one at a time.
+  weave_transcript: 1,
 };
 
 export type JobOutcome = "done" | "deferred" | "retry" | "failed";

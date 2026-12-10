@@ -60,7 +60,7 @@ async function main(): Promise<void> {
       `SELECT e.title AS episode_title, a.id AS asset_id, a.duration_ms, asr.id AS asr_id, em.id AS email_id, em.loss AS email_loss, em.cost_cents AS email_cost
        FROM audio_asset a JOIN episode e ON e.id = a.episode_id
        JOIN transcript asr ON asr.id = a.transcript_id AND asr.source = 'asr'
-       JOIN transcript em ON em.audio_asset_id = a.id AND em.source != 'asr'
+       JOIN transcript em ON em.audio_asset_id = a.id AND em.source != 'asr' AND em.speech_id IS NULL
        ORDER BY e.published_at DESC`,
     )
     .all() as { episode_title: string; asset_id: string; duration_ms: number; asr_id: string; email_id: string; email_loss: number | null; email_cost: number | null }[];

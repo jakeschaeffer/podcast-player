@@ -68,7 +68,8 @@ Whether a session may merge its own PRs and deploy is the owner's standing instr
 - **ElevenLabs bills per audio hour** (~22–23¢/h; `TRANSCRIPTION_CENTS_PER_HOUR`). Transcription is queued by:
   playing an untranscribed episode of an `auto_process` feed (`server/src/services/playback.ts`), creating a snip
   on an untranscribed recording (`server/src/services/snipJobs.ts`), and `POST /v1/episodes/{id}/process`.
-  Publisher-text forced alignment bills at the same rate.
+  Publisher-text forced alignment bills at the same rate, and for an Update or Article it queues the transcription
+  as well (the two are woven into the transcript that is read); playing one that has only its text does too.
 - **Codex quota**: every snip summary and episode summary is a `codex exec` call when `TEXT_MODEL=codex-cli`.
 - **The deploy checkout commits to `master` by itself**: the Prompts screen's new versions, activations, and each
   eval run's scorecard are committed by the server and pushed to GitHub at once (`GIT_AUTO_PUSH=1` in

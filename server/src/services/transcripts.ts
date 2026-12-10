@@ -48,6 +48,9 @@ export type StoreTranscriptMeta = {
   source?: "asr" | "email" | "rss" | "captions";
   text_id?: string;
   loss?: number;
+  /** A woven transcript's speech transcript and its sections (services/wovenTranscript.ts). */
+  speech_id?: string;
+  sections?: unknown[];
   /** Make this the asset's current transcript (default true). False stores it alongside for comparison. */
   make_current?: boolean;
   /** The priority of the work that produced it (default catalog). The episode summary and speakers inherit it, so
@@ -61,8 +64,8 @@ export function storeTranscript(ctx: AppContext, assetId: string, t: NormalizedT
   const makeCurrent = meta.make_current !== false;
   ctx.db.transaction(() => {
     ctx.db
-      .prepare("INSERT INTO transcript (id, audio_asset_id, provider, model, language, word_count, events, cost_cents, provider_request_id, source, text_id, loss, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(id, assetId, t.provider, t.model, t.language, t.word_count, JSON.stringify(t.events), meta.cost_cents ?? null, meta.provider_request_id ?? null, meta.source ?? "asr", meta.text_id ?? null, meta.loss ?? null, now);
+      .prepare("INSERT INTO transcript (id, audio_asset_id, provider, model, language, word_count, events, cost_cents, provider_request_id, source, text_id, loss, speech_id, sections, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(id, assetId, t.provider, t.model, t.language, t.word_count, JSON.stringify(t.events), meta.cost_cents ?? null, meta.provider_request_id ?? null, meta.source ?? "asr", meta.text_id ?? null, meta.loss ?? null, meta.speech_id ?? null, meta.sections ? JSON.stringify(meta.sections) : null, now);
     const insert = ctx.db.prepare("INSERT INTO transcript_segment (transcript_id, idx, start_ms, end_ms, speaker, first_word, text, words) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
     for (const s of t.segments) insert.run(id, s.idx, s.start_ms, s.end_ms, s.speaker, s.first_word, s.text, JSON.stringify(s.words));
     if (makeCurrent) ctx.db.prepare("UPDATE audio_asset SET transcript_id = ? WHERE id = ?").run(id, assetId);
@@ -113,12 +116,17 @@ function attachWordsToEditedRevisions(ctx: AppContext, assetId: string, transcri
   }
 }
 
+/** Queue weaving an asset's publisher text into its speech transcript. Free: no provider is called. */
+export function queueWeave(ctx: AppContext, assetId: string, priority: number = PRIORITY.catalog): void {
+  ctx.queue.enqueue("weave_transcript", `weave_transcript:${assetId}`, { asset_id: assetId }, { priority, rerun: true });
+}
+
 /** Minutes of audio transcribed since the first of the current UTC month, for the catalog budget. */
 export function minutesTranscribedThisMonth(ctx: AppContext): number {
   const d = new Date(ctx.now());
   const monthStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
   const row = ctx.db
-    .prepare("SELECT COALESCE(SUM(a.duration_ms), 0) AS ms FROM transcript t JOIN audio_asset a ON a.id = t.audio_asset_id WHERE t.created_at >= ?")
+    .prepare("SELECT COALESCE(SUM(a.duration_ms), 0) AS ms FROM transcript t JOIN audio_asset a ON a.id = t.audio_asset_id WHERE t.created_at >= ? AND t.speech_id IS NULL")
     .get(monthStart) as { ms: number };
   return row.ms / 60_000;
 }
@@ -156,6 +164,7 @@ export async function transcribeJob(ctx: AppContext, job: Job<{ asset_id: string
   const normalized = normalize(raw, { duration_ms: asset.duration_ms });
   const row = storeTranscript(ctx, asset.id, normalized, { cost_cents: raw.cost_cents, provider_request_id: raw.provider_request_id, priority: job.priority });
   applyTextPolicyForAsset(ctx, asset.id); // a preferred publisher-text transcript that landed first stays current
+  queueWeave(ctx, asset.id, job.priority); // and takes these timings and the words it lacks (services/wovenTranscript.ts)
   ctx.log("transcript stored", { asset_id: asset.id, transcript_id: row.id, words: normalized.word_count, segments: normalized.segments.length, cost_cents: raw.cost_cents ?? null, elapsed_ms: ctx.now() - started });
 }
 

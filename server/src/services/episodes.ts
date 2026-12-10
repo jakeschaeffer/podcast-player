@@ -13,6 +13,7 @@ import { fetchVideoJob, fromHomeFetcher, requestVideo, storeVideoFile, videoView
 import { signMediaUrl } from "./media.js";
 import { resumeFor } from "./playback.js";
 import { adBreaksFor } from "./adBreaks.js";
+import { queueWeaveIfDue } from "./wovenTranscript.js";
 import { fetchFeedChapters, publishedChapters } from "./chapters.js";
 import type { AdBreak } from "../core/ads/detect.js";
 
@@ -276,6 +277,7 @@ export function getEpisode(ctx: AppContext, id: string, deviceId: string): Episo
   const summaryRow = asset?.summary_id ? (ctx.db.prepare("SELECT * FROM episode_summary WHERE id = ?").get(asset.summary_id) as EpisodeSummaryRow | undefined) : undefined;
   // Every snip of the episode, from its audio and its video alike.
   const snipCount = (ctx.db.prepare("SELECT COUNT(*) AS n FROM snip s JOIN audio_asset a ON a.id = s.audio_asset_id WHERE a.episode_id = ? AND s.deleted_at IS NULL").get(ep.id) as { n: number }).n;
+  if (asset) queueWeaveIfDue(ctx, asset);
   const { textRow, alignedId } = publisherTextFor(ctx, ep, asset);
   const chapters = chaptersFor(ctx, ep, asset, textRow, alignedId, summaryRow);
   return {
@@ -301,12 +303,18 @@ export function getEpisode(ctx: AppContext, id: string, deviceId: string): Episo
   };
 }
 
-/** The publisher text to show for an episode: the row the aligned transcript came from, else the newest. */
+/**
+ * The publisher text to show for an episode: the row its transcript came from, else the newest. Of the transcripts
+ * made from it the woven one comes first, and then the sections are where they fall in that one.
+ */
 function publisherTextFor(ctx: AppContext, ep: EpisodeRow, asset: AudioAssetRow | null): { textRow: TextRowSummary | undefined; alignedId: string | null } {
-  const alignedRow = asset ? (ctx.db.prepare("SELECT id, text_id FROM transcript WHERE audio_asset_id = ? AND source != 'asr' ORDER BY created_at DESC LIMIT 1").get(asset.id) as { id: string; text_id: string | null } | undefined) : undefined;
+  const alignedRow = asset
+    ? (ctx.db.prepare("SELECT id, text_id, sections FROM transcript WHERE audio_asset_id = ? AND source != 'asr' ORDER BY (speech_id IS NOT NULL) DESC, created_at DESC LIMIT 1").get(asset.id) as { id: string; text_id: string | null; sections: string | null } | undefined)
+    : undefined;
   const byId = alignedRow?.text_id ? (ctx.db.prepare("SELECT id, source, kind, word_count, sections FROM episode_text WHERE id = ?").get(alignedRow.text_id) as TextRowSummary | undefined) : undefined;
   const newest = ctx.db.prepare("SELECT id, source, kind, word_count, sections FROM episode_text WHERE episode_id = ? ORDER BY created_at DESC LIMIT 1").get(ep.id) as TextRowSummary | undefined;
-  return { textRow: byId ?? newest, alignedId: alignedRow?.id ?? null };
+  const textRow = byId && alignedRow?.sections ? { ...byId, sections: alignedRow.sections } : byId ?? newest;
+  return { textRow, alignedId: alignedRow?.id ?? null };
 }
 
 type TextRowSummary = { id: string; source: string; kind: string | null; word_count: number; sections: string };

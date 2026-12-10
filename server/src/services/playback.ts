@@ -81,9 +81,11 @@ export function reportPlayback(ctx: AppContext, deviceId: string, assetId: strin
     const feed = ctx.db.prepare("SELECT f.auto_process, e.captions_retry_at FROM episode e JOIN feed f ON f.id = e.feed_id WHERE e.id = ?").get(asset.episode_id) as { auto_process: number; captions_retry_at: number | null } | undefined;
     if (feed?.auto_process === 1 && feed.captions_retry_at === null) ctx.queue.enqueue("transcribe", `transcribe:${assetId}`, { asset_id: assetId }, { priority: PRIORITY.play });
   }
+  const speechComing = report.playing && asset.transcript_id !== null && requestSpeechForText(ctx, assetId, asset.transcript_id);
   if (report.playing && asset.transcript_id !== null && asset.summary_id === null) requestSummaryForPlay(ctx, assetId);
   // Made while the episode plays, so a snip later in it starts where a passage does (services/episodeMaps.ts).
-  if (report.playing && asset.transcript_id !== null) queueEpisodeMap(ctx, asset.transcript_id);
+  // Not while a speech transcript is on its way: the woven transcript replaces this one in a minute, and gets the map.
+  if (report.playing && asset.transcript_id !== null && !speechComing) queueEpisodeMap(ctx, asset.transcript_id);
   const state = ctx.db.prepare("SELECT * FROM playback_state WHERE device_id = ? AND audio_asset_id = ?").get(deviceId, assetId) as PlaybackStateRow;
   return { accepted: true, state };
 }
@@ -99,6 +101,28 @@ function requestSummaryForPlay(ctx: AppContext, assetId: string): void {
   const status = ctx.queue.byKey(key)?.status;
   if (status === "failed" || status === "done") return;
   ctx.queue.enqueue("summarize_episode", key, { asset_id: assetId }, { priority: PRIORITY.play });
+}
+
+/**
+ * Playing a recording that shows its publisher text and has no speech transcript queues one at play priority (a
+ * billed transcription): the text has no words where an ad plays, and woven with the speech it does
+ * (services/wovenTranscript.ts). New recordings get theirs when the text is aligned; this reaches the older ones.
+ * A failed job is left for the owner's Process to retry. True while that transcription is queued or running.
+ */
+function requestSpeechForText(ctx: AppContext, assetId: string, transcriptId: string): boolean {
+  if (!ctx.transcriber) return false; // the job would only park itself
+  const current = ctx.db
+    .prepare("SELECT t.source, t.speech_id, x.kind FROM transcript t LEFT JOIN episode_text x ON x.id = t.text_id WHERE t.id = ?")
+    .get(transcriptId) as { source: string; speech_id: string | null; kind: string | null } | undefined;
+  if (!current || current.source === "asr" || current.source === "captions" || current.speech_id !== null) return false;
+  if (!ctx.config.textPreferredKinds.has(current.kind ?? "other")) return false;
+  if (ctx.db.prepare("SELECT 1 FROM transcript WHERE audio_asset_id = ? AND source IN ('asr', 'captions') LIMIT 1").get(assetId)) return false;
+  const key = `transcribe:${assetId}`;
+  const before = ctx.queue.byKey(key)?.status;
+  if (before === "failed" || before === "done") return false;
+  ctx.queue.enqueue("transcribe", key, { asset_id: assetId }, { priority: PRIORITY.play });
+  const status = ctx.queue.byKey(key)?.status;
+  return status === "queued" || status === "running";
 }
 
 /**
