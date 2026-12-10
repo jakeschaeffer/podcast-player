@@ -9,6 +9,7 @@ import { invalidate } from "./lib/useQuery";
 import { useEngine } from "./player/PlayerContext";
 import { flushPlayback } from "./player/reporter";
 import { nextAfter, QUEUE_KEY } from "./player/queue";
+import { AdEpisodes, AdReview, AdShows } from "./screens/AdLabels";
 import { AddShow } from "./screens/AddShow";
 import { FeedEpisodes } from "./screens/FeedEpisodes";
 import { Library } from "./screens/Library";
@@ -63,7 +64,12 @@ export function App() {
   } else if ((m = match("/prompts/:name/new", path))) {
     screen = <PromptEditor name={m.name!} from={query(path).get("from")} />;
     fullScreen = true;
-  } else if (match("/snips", path)) screen = <Snips />;
+  } else if ((m = match("/ads/episodes/:id", path))) {
+    screen = <AdReview episodeId={m.id!} />;
+    fullScreen = true;
+  } else if ((m = match("/ads/shows/:id", path))) screen = <AdEpisodes feedId={m.id!} />;
+  else if (match("/ads", path)) screen = <AdShows />;
+  else if (match("/snips", path)) screen = <Snips />;
   else if ((m = match("/prompts/:name/:version", path))) screen = <PromptVersionScreen name={m.name!} version={m.version!} />;
   else if ((m = match("/prompts/:name", path))) screen = <PromptDetail name={m.name!} />;
   else if (match("/prompts", path)) screen = <Prompts />;

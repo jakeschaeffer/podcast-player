@@ -32,7 +32,7 @@ src/auth/       session store (device id and name; the token itself is only in t
 src/player/     the engine around one <audio> element, playback reporter with its offline queue, scrubber, chapters, transcript
 src/snips/      outbox (taps are stored first, sent in order), polling hook with If-None-Match, result card, clip preview
 src/library/    subscribing: the subscribe sheet, a show's settings sheet, and the manual/automatic processing choice
-src/screens/    Login, Today, Library, AddShow, FeedEpisodes, Player, SnipEditor, Snips, Prompts (prompt versions, scores, eval runs)
+src/screens/    Login, Today, Library, AddShow, FeedEpisodes, Player, SnipEditor, Snips, Prompts (prompt versions, scores, eval runs), AdLabels (Ads: review and correct each episode's ad breaks)
 src/components/ icons, nav, mini player, episode row, sheets, toasts
 src/lib/        router, data hooks, time formatting, ULIDs, storage, media URL handling
 public/         manifest, icons, the app-shell service worker (registered in production builds only)

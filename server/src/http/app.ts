@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import type { AppContext } from "../app/context.js";
 import { HttpError } from "../app/errors.js";
 import { deviceForRequest, registerAuthHook } from "./auth.js";
+import { registerAdLabelsRoutes } from "./routes/adLabels.js";
 import { registerDevicesRoutes } from "./routes/devices.js";
 import { registerEpisodesRoutes } from "./routes/episodes.js";
 import { registerFeedsRoutes } from "./routes/feeds.js";
@@ -71,6 +72,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerFeedsRoutes(app, ctx);
   registerEpisodesRoutes(app, ctx);
   registerVideoRoutes(app, ctx);
+  registerAdLabelsRoutes(app, ctx);
   registerLinksRoutes(app, ctx);
   registerTopicSearchRoutes(app, ctx);
   registerPlaybackRoutes(app, ctx);

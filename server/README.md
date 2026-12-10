@@ -113,6 +113,7 @@ src/services/       database-backed operations, one file per area
   emailSource.ts    the optional Gmail variant of the above
   textPolicy.ts     which transcript is current per episode kind
   adBreaks.ts       stored ad breaks per recording, the detect_ads job
+  adLabels.ts       the owner's own ad breaks (the Ads screen) and the detector's score against them
   snips.ts          owner-facing snips: create, edit, list, revoke
   snipJobs.ts       the snip pipeline: select, render, summarize
   publicSnips.ts    what a recipient may see and play
@@ -143,6 +144,8 @@ pnpm email:sync                                            # optional email sour
 `GET /v1/episodes/{id}` carries `ad_breaks`: suspected ads as milliseconds on the asset, for a "Skip ad" button that shows only while one plays and seeks to `end_ms`; the native app also skips them by itself when its owner turns on "Auto-skip ads". `src/core/ads/detect.ts` finds them without a model call. Where publisher text was aligned, an ad is speech the article does not have: a run of at least 20 s of ASR words with no counterpart in the text, which gives exact edges. In verbatim text (Updates and Articles) a run of 45 s or more counts on its own; in an Interview's edited transcript it also needs a sponsor phrase or an `ad` chapter. Stratechery prints its sponsor read in the article as well, so a read shows no gap; there a sponsor phrase ("this update is presented by", "brought to you by", "promo code") opens a break that ends at a "back to the update" line, a music sting, or a long pause. The summary's `ad` chapters count too. Overlapping signals merge into one break, edged by the most exact of them, and a break is `high` confidence when two agree.
 
 The `detect_ads` job is free and quick. It runs whenever a transcript or summary lands, and recordings processed before it existed are queued the first time their episode is opened. Results live in `ad_detection`, one row per recording, recomputed when an input or `AD_DETECTOR_VERSION` changes. `pnpm ads` prints what the detector finds, with the words inside each break, so the rules can be checked by reading.
+
+**The owner's own breaks.** The web app's Ads screen (`/ads`, in Settings) lists the shows with a transcribed episode, then a show's episodes, then one episode's transcript cut into the show and its ad breaks, starting from the detector's. An edge moves to a tapped word or to where the audio is stopped, a missed break is added the same way, and "Try skip" plays across a break as a listener would hear it. The words shown are the speech-recognition transcript when there is one; publisher text has no words for an ad, so there a stretch with no words can be marked instead. Breaks are saved as they change (`ad_label`, one row per recording; `PUT /v1/ad-labels/episodes/{id}` replaces them) and from the first save `GET /v1/episodes/{id}` serves them in place of the detector's, with the source `owner_label`. "Done" marks the episode reviewed: `GET /v1/ad-labels` then scores the current detector against the reviewed episodes of each show (`core/ads/score.ts`: found, exact within three seconds, missed, extra). Labels stay in the database; none are committed.
 
 ### Publisher text as a content source
 
