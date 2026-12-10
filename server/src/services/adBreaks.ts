@@ -31,12 +31,28 @@ export function queueAdDetection(ctx: AppContext, assetId: string, priority: num
 }
 
 /**
- * The asset's ad breaks. When none are stored yet, or they came from older inputs or an older detector, they are
+ * The owner's own breaks for an asset (the web app's Ads screen, services/adLabels.ts), or null when there are none.
+ * A saved label with no breaks is an answer too: the recording has no ads.
+ */
+export function ownerAdBreaks(ctx: AppContext, assetId: string): { start_ms: number; end_ms: number }[] | null {
+  const breaks = ctx.db.prepare("SELECT breaks FROM ad_label WHERE audio_asset_id = ?").pluck().get(assetId) as string | undefined;
+  return breaks === undefined ? null : (JSON.parse(breaks) as { start_ms: number; end_ms: number }[]);
+}
+
+/** The ad breaks a player is given: the owner's own where they have marked the recording, else the detector's. */
+export function adBreaksFor(ctx: AppContext, asset: AudioAssetRow): AdBreak[] {
+  const own = ownerAdBreaks(ctx, asset.id);
+  if (own) return own.map((b) => ({ start_ms: b.start_ms, end_ms: b.end_ms, confidence: "high", sources: ["owner_label"], cue: null }));
+  return detectedAdBreaks(ctx, asset);
+}
+
+/**
+ * The detector's ad breaks for the asset. When none are stored yet, or they came from older inputs or an older detector, they are
  * computed and stored right here (tens of milliseconds for an Update, under a second for an interview with its
  * article): a client loads the episode once when playback starts, so a break found a moment later by a queued job
  * would get no button on the first listen. Should computing fail, the job is queued and what is stored is served.
  */
-export function adBreaksFor(ctx: AppContext, asset: AudioAssetRow): AdBreak[] {
+export function detectedAdBreaks(ctx: AppContext, asset: AudioAssetRow): AdBreak[] {
   const row = ctx.db.prepare("SELECT * FROM ad_detection WHERE audio_asset_id = ?").get(asset.id) as DetectionRow | undefined;
   const want = inputsFor(ctx, asset);
   if (!want.asr && !want.publisher && !want.summary) return [];

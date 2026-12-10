@@ -4,6 +4,46 @@ export const Nullable = <T extends TSchema>(t: T) => Type.Union([t, Type.Null()]
 const Id = Type.String({ minLength: 26, maxLength: 26, description: "ULID" });
 const Ms = Type.Integer({ minimum: 0, description: "milliseconds" });
 
+const AdSource = Type.Union([Type.Literal("publisher_gap"), Type.Literal("sponsor_phrase"), Type.Literal("ad_chapter"), Type.Literal("owner_label")]);
+const AdSpan = Type.Object({ start_ms: Ms, end_ms: Ms });
+const AdScore = Type.Object({
+  labeled: Type.Integer({ description: "Breaks the owner marked" }), found: Type.Integer({ description: "Of those, how many the detector also has" }),
+  exact: Type.Integer({ description: "Found with both edges within three seconds" }), missed: Type.Integer(), extra: Type.Integer({ description: "Detected breaks the owner did not mark" }),
+});
+const AdLabelState = Type.Union([Type.Literal("none"), Type.Literal("draft"), Type.Literal("reviewed")], { description: "none: never opened; draft: breaks saved, review not finished; reviewed: these are all of the recording's ads" });
+export const AdLabelShowsSchema = Type.Object({
+  shows: Type.Array(Type.Object({
+    feed_id: Id, title: Type.String(), image_url: Type.Union([Type.String(), Type.Null()]),
+    episodes: Type.Integer({ description: "Episodes with a transcript, which is what can be reviewed" }), reviewed: Type.Integer(), drafts: Type.Integer(),
+    score: Type.Union([AdScore, Type.Null()], { description: "The current detector against the reviewed episodes; null when none is reviewed" }),
+  })),
+  detector: Type.String(),
+});
+export const AdLabelEpisodesSchema = Type.Object({
+  feed_id: Id, title: Type.String(),
+  items: Type.Array(Type.Object({
+    episode_id: Id, title: Type.String(), published_at: Type.Union([Type.Integer(), Type.Null()]), duration_ms: Ms, state: AdLabelState,
+    breaks: Type.Union([Type.Integer(), Type.Null()], { description: "How many breaks: the owner's when saved, else the detector's; null when detection has not run" }),
+    score: Type.Union([AdScore, Type.Null()], { description: "Reviewed episodes only" }),
+  })),
+});
+export const AdLabelBody = Type.Object({
+  asset_id: Id,
+  breaks: Type.Array(AdSpan, { maxItems: 100 }),
+  reviewed: Type.Boolean(),
+});
+export const AdLabelEpisodeSchema = Type.Object({
+  episode_id: Id, feed_id: Id, show_title: Type.Union([Type.String(), Type.Null()]), title: Type.String(), published_at: Type.Union([Type.Integer(), Type.Null()]),
+  asset: Type.Object({ id: Id, duration_ms: Ms, audio_url: Type.String({ description: "Signed, expiring; supports Range" }) }),
+  transcript_id: Id,
+  transcript_source: Type.String({ description: "asr when the words are speech recognition (the only transcript that holds an ad's words); else the publisher text's source, where an ad is a stretch with no words" }),
+  detector: Type.String(),
+  detected: Type.Array(Type.Object({ start_ms: Ms, end_ms: Ms, confidence: Type.Union([Type.Literal("high"), Type.Literal("medium")]), sources: Type.Array(AdSource), cue: Type.Union([Type.String(), Type.Null()]) }), { description: "What the detector finds now, whatever the owner saved" }),
+  label: Type.Union([Type.Object({ breaks: Type.Array(AdSpan), reviewed: Type.Boolean(), updated_at: Type.Integer() }), Type.Null()]),
+  previous_id: Type.Union([Id, Type.Null()], { description: "The show's next newer episode that can be reviewed" }),
+  next_id: Type.Union([Id, Type.Null()], { description: "The show's next older one" }),
+});
+
 export const ErrorSchema = Type.Object({
   error: Type.Object({ code: Type.String(), message: Type.String(), feed_id: Type.Optional(Type.String({ description: "On a 409 from POST /v1/feeds: the feed that already has this URL" })) }),
 });
@@ -82,10 +122,10 @@ export const EpisodeDetailSchema = Type.Composite([
     ad_breaks: Type.Array(Type.Object({
       start_ms: Ms,
       end_ms: Ms,
-      confidence: Type.Union([Type.Literal("high"), Type.Literal("medium")], { description: "high when two signals agree, medium when one does" }),
-      sources: Type.Array(Type.Union([Type.Literal("publisher_gap"), Type.Literal("sponsor_phrase"), Type.Literal("ad_chapter")])),
+      confidence: Type.Union([Type.Literal("high"), Type.Literal("medium")], { description: "high when two signals agree or the owner marked the break, medium when one does" }),
+      sources: Type.Array(AdSource),
       cue: Nullable(Type.String({ description: "The sponsor phrase heard in the break, normalized" })),
-    }), { description: "Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that" }),
+    }), { description: "Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that" }),
   }),
 ]);
 export const PageQuery = Type.Object({ after: Type.Optional(Type.String()), limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })) });

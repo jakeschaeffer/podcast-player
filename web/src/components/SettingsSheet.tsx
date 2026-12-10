@@ -60,6 +60,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
               <span>Prompts</span>
               <Icon name="chevronRight" size={22} />
             </button>
+            <button onClick={() => { close(); navigate("/ads"); }}>
+              <span>Ads</span>
+              <Icon name="chevronRight" size={22} />
+            </button>
             <a href="/v1/export/snips.md" target="_blank" rel="noreferrer">
               <span>Export snips as Markdown</span>
               <Icon name="chevronRight" size={22} />

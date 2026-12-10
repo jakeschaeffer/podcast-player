@@ -23,13 +23,14 @@ import type { NormalizedTranscript } from "../transcript/types.js";
 /** Bump when the rules change; stored detections from an older version are recomputed. */
 export const AD_DETECTOR_VERSION = "ads_v4";
 
-export type AdSource = "publisher_gap" | "sponsor_phrase" | "ad_chapter";
+/** `owner_label` is never detected: it marks a break the owner set by hand (services/adLabels.ts). */
+export type AdSource = "publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label";
 
 export type AdBreak = {
   start_ms: number;
   /** Where "Skip ad" lands: just before the first word after the break. */
   end_ms: number;
-  /** `high` when two signals agree; `medium` when one does. */
+  /** `high` when two signals agree or the owner marked it; `medium` when one does. */
   confidence: "high" | "medium";
   sources: AdSource[];
   /** The sponsor phrase heard in the break, as normalized words, if any. */

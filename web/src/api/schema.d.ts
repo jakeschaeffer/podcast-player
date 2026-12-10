@@ -1206,15 +1206,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -1345,15 +1345,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -1603,15 +1603,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -1746,15 +1746,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -1998,15 +1998,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -2145,15 +2145,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -2629,15 +2629,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -2955,15 +2955,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -3152,15 +3152,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -3301,15 +3301,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };
@@ -3318,6 +3318,411 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ad-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shows whose episodes can be reviewed for ads, with how many are and how the detector scores against them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            shows: {
+                                /** @description ULID */
+                                feed_id: string;
+                                title: string;
+                                image_url: string | null;
+                                /** @description Episodes with a transcript, which is what can be reviewed */
+                                episodes: number;
+                                reviewed: number;
+                                drafts: number;
+                                /** @description The current detector against the reviewed episodes; null when none is reviewed */
+                                score: {
+                                    /** @description Breaks the owner marked */
+                                    labeled: number;
+                                    /** @description Of those, how many the detector also has */
+                                    found: number;
+                                    /** @description Found with both edges within three seconds */
+                                    exact: number;
+                                    missed: number;
+                                    /** @description Detected breaks the owner did not mark */
+                                    extra: number;
+                                } | null;
+                            }[];
+                            detector: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ad-labels/feeds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A show's episodes with a transcript, newest first, each with its review state */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description ULID */
+                            feed_id: string;
+                            title: string;
+                            items: {
+                                /** @description ULID */
+                                episode_id: string;
+                                title: string;
+                                published_at: number | null;
+                                /** @description milliseconds */
+                                duration_ms: number;
+                                /** @description none: never opened; draft: breaks saved, review not finished; reviewed: these are all of the recording's ads */
+                                state: "none" | "draft" | "reviewed";
+                                /** @description How many breaks: the owner's when saved, else the detector's; null when detection has not run */
+                                breaks: number | null;
+                                /** @description Reviewed episodes only */
+                                score: {
+                                    /** @description Breaks the owner marked */
+                                    labeled: number;
+                                    /** @description Of those, how many the detector also has */
+                                    found: number;
+                                    /** @description Found with both edges within three seconds */
+                                    exact: number;
+                                    missed: number;
+                                    /** @description Detected breaks the owner did not mark */
+                                    extra: number;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ad-labels/episodes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One episode to review: audio, the transcript to read, the detector's ad breaks and the owner's */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description ULID */
+                            episode_id: string;
+                            /** @description ULID */
+                            feed_id: string;
+                            show_title: string | null;
+                            title: string;
+                            published_at: number | null;
+                            asset: {
+                                /** @description ULID */
+                                id: string;
+                                /** @description milliseconds */
+                                duration_ms: number;
+                                /** @description Signed, expiring; supports Range */
+                                audio_url: string;
+                            };
+                            /** @description ULID */
+                            transcript_id: string;
+                            /** @description asr when the words are speech recognition (the only transcript that holds an ad's words); else the publisher text's source, where an ad is a stretch with no words */
+                            transcript_source: string;
+                            detector: string;
+                            /** @description What the detector finds now, whatever the owner saved */
+                            detected: {
+                                /** @description milliseconds */
+                                start_ms: number;
+                                /** @description milliseconds */
+                                end_ms: number;
+                                confidence: "high" | "medium";
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
+                                cue: string | null;
+                            }[];
+                            label: {
+                                breaks: {
+                                    /** @description milliseconds */
+                                    start_ms: number;
+                                    /** @description milliseconds */
+                                    end_ms: number;
+                                }[];
+                                reviewed: boolean;
+                                updated_at: number;
+                            } | null;
+                            /** @description The show's next newer episode that can be reviewed */
+                            previous_id: string | null;
+                            /** @description The show's next older one */
+                            next_id: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                /** @description On a 409 from POST /v1/feeds: the feed that already has this URL */
+                                feed_id?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Save the owner's ad breaks for the episode's recording, replacing any saved before (idempotent). Players are given these in place of the detector's from now on; `reviewed` also counts the episode in the detector's score */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description ULID */
+                        asset_id: string;
+                        breaks: {
+                            /** @description milliseconds */
+                            start_ms: number;
+                            /** @description milliseconds */
+                            end_ms: number;
+                        }[];
+                        reviewed: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description ULID */
+                            episode_id: string;
+                            /** @description ULID */
+                            feed_id: string;
+                            show_title: string | null;
+                            title: string;
+                            published_at: number | null;
+                            asset: {
+                                /** @description ULID */
+                                id: string;
+                                /** @description milliseconds */
+                                duration_ms: number;
+                                /** @description Signed, expiring; supports Range */
+                                audio_url: string;
+                            };
+                            /** @description ULID */
+                            transcript_id: string;
+                            /** @description asr when the words are speech recognition (the only transcript that holds an ad's words); else the publisher text's source, where an ad is a stretch with no words */
+                            transcript_source: string;
+                            detector: string;
+                            /** @description What the detector finds now, whatever the owner saved */
+                            detected: {
+                                /** @description milliseconds */
+                                start_ms: number;
+                                /** @description milliseconds */
+                                end_ms: number;
+                                confidence: "high" | "medium";
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
+                                cue: string | null;
+                            }[];
+                            label: {
+                                breaks: {
+                                    /** @description milliseconds */
+                                    start_ms: number;
+                                    /** @description milliseconds */
+                                    end_ms: number;
+                                }[];
+                                reviewed: boolean;
+                                updated_at: number;
+                            } | null;
+                            /** @description The show's next newer episode that can be reviewed */
+                            previous_id: string | null;
+                            /** @description The show's next older one */
+                            next_id: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                /** @description On a 409 from POST /v1/feeds: the feed that already has this URL */
+                                feed_id?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Forget the owner's ad breaks for the episode's recording (idempotent); players go back to the detector's */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description ULID */
+                            episode_id: string;
+                            /** @description ULID */
+                            feed_id: string;
+                            show_title: string | null;
+                            title: string;
+                            published_at: number | null;
+                            asset: {
+                                /** @description ULID */
+                                id: string;
+                                /** @description milliseconds */
+                                duration_ms: number;
+                                /** @description Signed, expiring; supports Range */
+                                audio_url: string;
+                            };
+                            /** @description ULID */
+                            transcript_id: string;
+                            /** @description asr when the words are speech recognition (the only transcript that holds an ad's words); else the publisher text's source, where an ad is a stretch with no words */
+                            transcript_source: string;
+                            detector: string;
+                            /** @description What the detector finds now, whatever the owner saved */
+                            detected: {
+                                /** @description milliseconds */
+                                start_ms: number;
+                                /** @description milliseconds */
+                                end_ms: number;
+                                confidence: "high" | "medium";
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
+                                cue: string | null;
+                            }[];
+                            label: {
+                                breaks: {
+                                    /** @description milliseconds */
+                                    start_ms: number;
+                                    /** @description milliseconds */
+                                    end_ms: number;
+                                }[];
+                                reviewed: boolean;
+                                updated_at: number;
+                            } | null;
+                            /** @description The show's next newer episode that can be reviewed */
+                            previous_id: string | null;
+                            /** @description The show's next older one */
+                            next_id: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                /** @description On a 409 from POST /v1/feeds: the feed that already has this URL */
+                                feed_id?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3450,15 +3855,15 @@ export interface paths {
                                 prompt_version: string;
                             } | null;
                             snip_count: number;
-                            /** @description Suspected ad breaks on `asset`, oldest first; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
+                            /** @description Ad breaks on `asset`, oldest first: the owner's own (`owner_label`) where they have marked the recording, else the detector's suspects; offer a skip to end_ms while one plays. A client skips one by itself only when its listener has asked for that */
                             ad_breaks: {
                                 /** @description milliseconds */
                                 start_ms: number;
                                 /** @description milliseconds */
                                 end_ms: number;
-                                /** @description high when two signals agree, medium when one does */
+                                /** @description high when two signals agree or the owner marked the break, medium when one does */
                                 confidence: "high" | "medium";
-                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter")[];
+                                sources: ("publisher_gap" | "sponsor_phrase" | "ad_chapter" | "owner_label")[];
                                 cue: string | null;
                             }[];
                         };

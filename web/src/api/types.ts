@@ -27,3 +27,6 @@ export type PromptVersion = Ok<"/v1/prompts/{name}/versions/{version}", "get">;
 export type EvalRun = PromptVersion["runs"][number];
 export type EvalRunDetail = Ok<"/v1/evals/{eval}/runs/{run}", "get">;
 export type Score = NonNullable<EvalRun["score"]>;
+export type AdLabelShows = Ok<"/v1/ad-labels", "get">;
+export type AdLabelEpisodes = Ok<"/v1/ad-labels/feeds/{id}", "get">;
+export type AdLabelEpisode = Ok<"/v1/ad-labels/episodes/{id}", "get">;
