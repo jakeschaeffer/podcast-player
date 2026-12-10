@@ -85,7 +85,7 @@ async function main(): Promise<void> {
     const asset = ep.current_asset_id ? (ctx.db.prepare("SELECT * FROM audio_asset WHERE id = ?").get(ep.current_asset_id) as AudioAssetRow) : null;
     if (!asset) { report.no_transcript++; continue; }
     const transcriptId = useText
-      ? ((ctx.db.prepare("SELECT id FROM transcript WHERE audio_asset_id = ? AND source != 'asr' ORDER BY created_at DESC LIMIT 1").get(asset.id) as { id: string } | undefined)?.id ?? null)
+      ? ((ctx.db.prepare("SELECT id FROM transcript WHERE audio_asset_id = ? AND source != 'asr' AND speech_id IS NULL ORDER BY created_at DESC LIMIT 1").get(asset.id) as { id: string } | undefined)?.id ?? null)
       : ((ctx.db.prepare("SELECT id FROM transcript WHERE audio_asset_id = ? AND source = 'asr' ORDER BY created_at DESC LIMIT 1").get(asset.id) as { id: string } | undefined)?.id ?? null);
     if (!transcriptId) { report.no_transcript++; continue; }
     let entry = transcripts.get(asset.id);

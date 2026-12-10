@@ -18,8 +18,8 @@ type DetectionRow = { audio_asset_id: string; detector: string; inputs: string; 
 function inputsFor(ctx: AppContext, asset: AudioAssetRow): Inputs & { kind: string | null } {
   const asr = ctx.db.prepare("SELECT id FROM transcript WHERE audio_asset_id = ? AND source = 'asr' ORDER BY created_at DESC LIMIT 1").pluck().get(asset.id) as string | undefined;
   const text = ctx.db
-    .prepare("SELECT t.id, x.kind FROM transcript t LEFT JOIN episode_text x ON x.id = t.text_id WHERE t.audio_asset_id = ? AND t.source != 'asr' ORDER BY t.created_at DESC LIMIT 1")
-    .get(asset.id) as { id: string; kind: string | null } | undefined;
+    .prepare("SELECT t.id, x.kind FROM transcript t LEFT JOIN episode_text x ON x.id = t.text_id WHERE t.audio_asset_id = ? AND t.source != 'asr' AND t.speech_id IS NULL ORDER BY t.created_at DESC LIMIT 1")
+    .get(asset.id) as { id: string; kind: string | null } | undefined; // never a woven transcript: it holds the ads' words too
   return { asr: asr ?? null, publisher: text?.id ?? null, summary: asset.summary_id, kind: text?.kind ?? null };
 }
 

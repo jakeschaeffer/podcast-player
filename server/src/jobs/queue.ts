@@ -18,7 +18,8 @@ export type JobKind =
   | "eval_run"
   | "identify_speakers"
   | "sync_readwise"
-  | "map_episode";
+  | "map_episode"
+  | "weave_transcript";
 
 export type JobStatus = "queued" | "running" | "done" | "failed" | "deferred";
 

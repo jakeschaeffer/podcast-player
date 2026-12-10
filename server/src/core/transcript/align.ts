@@ -5,8 +5,12 @@ export type Op = "match" | "sub" | "del" | "ins";
 /**
  * Banded Levenshtein alignment between a reference (publisher text) and a hypothesis (ASR), with backtrace.
  * The band follows the scaled diagonal, which holds because both sequences follow the same audio.
+ *
+ * `subCost` is what pairing two different words costs. At 1 (the default, and what the error counts mean) a passage
+ * the other side lacks is cheaper to pair word for word with whatever stands in its place than to skip; at 2 a
+ * pairing costs as much as skipping both, so the alignment keeps every agreement it can and never trades one away.
  */
-export function alignTokens(ref: string[], hyp: string[], band = 600): { ops: Op[]; pairs: [number, number][]; sub: number; del: number; ins: number } {
+export function alignTokens(ref: string[], hyp: string[], band = 600, subCost = 1): { ops: Op[]; pairs: [number, number][]; sub: number; del: number; ins: number } {
   const n = ref.length;
   const m = hyp.length;
   const width = 2 * band + 1;
@@ -26,7 +30,7 @@ export function alignTokens(ref: string[], hyp: string[], band = 600): { ops: Op
       let mv = 1;
       if (inBand(i - 1, j)) { const v = dist[idx(i - 1, j)]! + 1; if (v < best) { best = v; mv = 1; } }
       if (j > 0 && inBand(i, j - 1)) { const v = dist[idx(i, j - 1)]! + 1; if (v < best) { best = v; mv = 2; } }
-      if (j > 0 && inBand(i - 1, j - 1)) { const v = dist[idx(i - 1, j - 1)]! + (ref[i - 1] === hyp[j - 1] ? 0 : 1); if (v <= best) { best = v; mv = 0; } }
+      if (j > 0 && inBand(i - 1, j - 1)) { const v = dist[idx(i - 1, j - 1)]! + (ref[i - 1] === hyp[j - 1] ? 0 : subCost); if (v <= best) { best = v; mv = 0; } }
       dist[idx(i, j)] = best;
       move[idx(i, j)] = mv;
     }

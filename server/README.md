@@ -69,6 +69,8 @@ The worker refreshes the feed, fetches the newest `backfill` episodes, transcrib
 
 **Which transcript is current.** A recording can hold an ASR transcript and one aligned from publisher text. `TEXT_PREFERRED_KINDS` (default `update,article`) names the episode kinds whose publisher-text transcript is exposed as current; everything else, including interviews whose published text is edited, stays on ASR. `GET /v1/episodes/{id}` returns `chapters` from the publisher's sections when the text is aligned, else from the model's episode summary.
 
+**Woven transcripts.** Forced alignment has to put every word of the text somewhere, so an ad has no words and a passage nobody read aloud (a newsletter's survey, its partner blurb) lands on top of other audio. Once a recording of a text-preferred kind has both its text and an ASR transcript, the `weave_transcript` job (free, no provider) makes a third transcript and that one becomes current: the speech's timing for every word, the publisher's wording wherever the two agree, the recognised words where the text has none, and unread text left out (`core/transcript/weave.ts`; `transcript.speech_id` marks it, `transcript.sections` holds the chapters as they fall in it). Aligning such a text therefore queues the transcription too, and playing a recording that shows only its text queues it at play priority. Ad detection keeps reading the aligned text against the speech. A recording that had both before this existed is woven when its episode is opened.
+
 ## API
 
 The OpenAPI document is generated from the route schemas and served at `GET /v1/openapi.json` (device token required). A copy is committed as `server/openapi.json`, the contract the web client's types and the native app are built from; `test/openapi.test.ts` fails when it is stale, and `pnpm openapi:update` rewrites it. Summary:
@@ -110,6 +112,7 @@ src/services/       database-backed operations, one file per area
   episodes.ts       episode views, audio fetch, processing state and the on-demand pipeline
   transcripts.ts    storing and loading transcripts, the ASR job
   publisherText.ts  publisher text: text-feed refresh, article storage, forced alignment job
+  wovenTranscript.ts the transcript an Update or Article is read from: publisher text woven into the speech
   emailSource.ts    the optional Gmail variant of the above
   textPolicy.ts     which transcript is current per episode kind
   adBreaks.ts       stored ad breaks per recording, the detect_ads job

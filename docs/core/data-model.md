@@ -78,6 +78,8 @@ CREATE TABLE transcript (
   source         TEXT NOT NULL DEFAULT 'asr', -- 'asr' | 'rss' | 'email': where the words came from
   text_id        TEXT REFERENCES episode_text(id), -- set when the words are publisher text timed by forced alignment
   loss           REAL,                       -- forced-alignment loss; lower is better
+  speech_id      TEXT,                       -- woven transcripts only: the 'asr' transcript whose timings and extra words it has
+  sections       TEXT,                       -- woven transcripts only: JSON, the text's sections as they fall in these words
   created_at     INTEGER NOT NULL
 );
 -- An asset may hold several transcripts (one per source); `audio_asset.transcript_id` names the current one.
