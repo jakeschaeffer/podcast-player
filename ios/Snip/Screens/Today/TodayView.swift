@@ -87,9 +87,11 @@ struct TodayView: View {
         Button("Up Next", systemImage: "text.line.last.and.arrowtriangle.forward") { path.append(UpNextRoute()) }
       }
       ToolbarItem(placement: .topBarTrailing) {
+        Button("Downloads", systemImage: "arrow.down.circle") { path.append(DownloadsRoute()) }
+      }
+      ToolbarItem(placement: .topBarTrailing) {
         Menu {
           Text(model.onPhone ? "On this phone" : model.serverURL.host() ?? "")
-          Button("Downloads", systemImage: "arrow.down.circle") { path.append(DownloadsRoute()) }
           if model.hasServer {
             Button("Prompts", systemImage: "text.quote") { path.append(PromptRoute.list) }
             readwiseItem
