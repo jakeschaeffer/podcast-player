@@ -211,6 +211,17 @@ public struct VideoState: Codable, Sendable, Hashable {
 }
 
 extension EpisodeDetail {
+  /// The loaded recording as a list row, with the local player's progress rather than the last server report.
+  public func listItemForPlayback(positionMs: Int, durationMs: Int, speed: Double, finished: Bool) -> Episode {
+    Episode(
+      id: id, feedId: feedId, showTitle: showTitle, title: title, publishedAt: publishedAt,
+      durationMs: durationMs > 0 ? durationMs : self.durationMs, imageUrl: imageUrl,
+      assetId: assetId, transcriptId: transcriptId, hasSummary: hasSummary, processing: processing,
+      resume: Resume(positionMs: positionMs, speed: speed, finished: finished, deviceName: nil, updatedAt: resume?.updatedAt ?? 0),
+      mediaKind: mediaKind, youtubeId: youtubeId, video: video
+    )
+  }
+
   /// A channel's video that is not here yet: it opens on its details, and only asking for it starts the download.
   public var isUnfetchedChannelVideo: Bool { asset == nil && mediaKind == "video" && youtubeId != nil }
 }
